@@ -159,12 +159,6 @@ fun DetailScreen(
                 )
             }
 
-            Spacer(Modifier.height(Espacio.l))
-            Text(
-                formatearNombreProducto(prod.nombre),
-                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
-            )
-
             Spacer(Modifier.height(Espacio.m))
             val (precio, moneda) = prod.precioMostrado()
             Row(
@@ -180,8 +174,9 @@ fun DetailScreen(
             }
 
             val filas = buildList {
-                prod.marca?.takeUnless { it.isBlank() || it == prod.categoria }
-                    ?.let { add("Marca" to it) }
+                prod.marca?.takeUnless {
+                    it.isBlank() || it.equals(prod.categoria, ignoreCase = true)
+                }?.let { add("Marca" to it) }
                 prod.presentacion?.takeUnless { it.isBlank() || it.equals("item", ignoreCase = true) }
                     ?.let { add("Presentación" to it) }
                 prod.categoria?.takeUnless { it.isBlank() }
