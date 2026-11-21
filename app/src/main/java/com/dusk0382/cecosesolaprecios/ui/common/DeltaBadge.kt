@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.ui.theme.LocalColoresPrecio
+import kotlin.math.abs
 
 /**
  * Variación de precio. **Ambos montos deben estar en la misma moneda**: se le
@@ -37,7 +38,10 @@ fun DeltaBadge(
     if (anterior <= 0.0 || actual == anterior) return
 
     val subio = actual > anterior
-    val pct = ((actual - anterior) / anterior * 100).toInt()
+    // La dirección ya la dan la flecha y el signo del texto: el porcentaje es
+    // una magnitud. Sin `abs`, una bajada produce "−−90%" y TalkBack lee
+    // "Bajó -90 por ciento".
+    val pct = abs(((actual - anterior) / anterior * 100).toInt())
     if (pct == 0) return
 
     // Los colores vienen del tema (CompositionLocal), no de isSystemInDarkTheme:
