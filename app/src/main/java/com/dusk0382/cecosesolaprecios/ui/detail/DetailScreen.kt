@@ -3,6 +3,7 @@ package com.dusk0382.cecosesolaprecios.ui.detail
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,7 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -82,14 +82,9 @@ fun DetailScreen(
                 // Esto ya se intentó arreglar una vez y el cambio no aplicó: el
                 // texto era posicional, no `text = `, así que el replace no
                 // encontró nada. Con assert esta vez.
-                title = {
-                    Text(
-                        text = p?.let { formatearNombreProducto(it.nombre) }.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                },
+                // Sin título: el nombre ya va grande bajo la imagen. Repetirlo
+                // acá era el bug de la rama fix/detalle-sin-duplicados.
+                title = {},
                 navigationIcon = {
                     IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Atrás") }
                 },
@@ -110,6 +105,58 @@ fun DetailScreen(
                     }
                 },
             )
+        },
+        bottomBar = {
+            // Acción fija abajo: estaba al final del scroll y con una mano
+            // ocupada no se llegaba. El insets del Scaffold la deja sobre la
+            // barra del sistema sin padding extra (el Box de MainActivity ya
+            // aplicó los insets de la Activity).
+            if (p != null) {
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.m)) {
+                        Crossfade(
+                            targetState = qty > 0,
+                            animationSpec = tween(150),
+                            label = "detalle-accion",
+                        ) { enCarrito ->
+                            if (enCarrito) {
+                                Surface(
+                                    shape = MaterialTheme.shapes.extraLarge,
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxWidth().padding(Espacio.m),
+                                        horizontalArrangement = Arrangement.Center,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Stepper(cantidad = qty, onCantidad = vm::setQuantity)
+                                        Text(
+                                            " en el carrito",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        )
+                                    }
+                                }
+                            } else {
+                                Button(
+                                    onClick = { vm.setQuantity(1) },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = Espacio.toqueMinimo),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary,
+                                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    ),
+                                ) {
+                                    Text(
+                                        "Agregar al carrito",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         },
     ) { insets ->
         // Antes: `p ?: return@Scaffold`, que pintaba absolutamente nada. Ahora
@@ -180,8 +227,9 @@ fun DetailScreen(
             }
 
             val filas = buildList {
-                prod.marca?.takeUnless { it.isBlank() || it == prod.categoria }
-                    ?.let { add("Marca" to it) }
+                prod.marca?.takeUnless {
+                    it.isBlank() || it.equals(prod.categoria, ignoreCase = true)
+                }?.let { add("Marca" to it) }
                 prod.presentacion?.takeUnless { it.isBlank() || it.equals("item", ignoreCase = true) }
                     ?.let { add("Presentación" to it) }
                 prod.categoria?.takeUnless { it.isBlank() }
@@ -206,47 +254,6 @@ fun DetailScreen(
                 }
             }
 
-            Spacer(Modifier.height(Espacio.xl))
-            Crossfade(
-                targetState = qty > 0,
-                animationSpec = tween(150),
-                label = "detalle-accion",
-            ) { enCarrito ->
-                if (enCarrito) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(Espacio.m),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Stepper(cantidad = qty, onCantidad = vm::setQuantity)
-                            Text(
-                                " en el carrito",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = { vm.setQuantity(1) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Espacio.toqueMinimo),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    ) {
-                        Text(
-                            "Agregar al carrito",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        )
-                    }
-                }
-            }
             Spacer(Modifier.height(Espacio.l))
         }
     }

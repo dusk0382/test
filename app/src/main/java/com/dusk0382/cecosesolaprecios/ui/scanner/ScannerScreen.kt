@@ -9,8 +9,6 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +37,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
@@ -56,11 +55,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dusk0382.cecosesolaprecios.R
+import com.dusk0382.cecosesolaprecios.ui.common.PantallaVacia
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -248,18 +249,18 @@ fun ScannerScreen(
                         .aspectRatio(1.4f),
                 ) {
                     val brazo = 24.dp.toPx()
-                    val grosor = 2.dp.toPx()
+                    val grosor = 3.dp.toPx()
                     val ancho = size.width
                     val alto = size.height
 
-                    drawLine(Color.White, Offset(0f, 0f), Offset(brazo, 0f), grosor)
-                    drawLine(Color.White, Offset(0f, 0f), Offset(0f, brazo), grosor)
-                    drawLine(Color.White, Offset(ancho - brazo, 0f), Offset(ancho, 0f), grosor)
-                    drawLine(Color.White, Offset(ancho, 0f), Offset(ancho, brazo), grosor)
-                    drawLine(Color.White, Offset(0f, alto - brazo), Offset(0f, alto), grosor)
-                    drawLine(Color.White, Offset(0f, alto), Offset(brazo, alto), grosor)
-                    drawLine(Color.White, Offset(ancho - brazo, alto), Offset(ancho, alto), grosor)
-                    drawLine(Color.White, Offset(ancho, alto - brazo), Offset(ancho, alto), grosor)
+                    drawLine(Color.White, Offset(0f, 0f), Offset(brazo, 0f), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(0f, 0f), Offset(0f, brazo), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(ancho - brazo, 0f), Offset(ancho, 0f), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(ancho, 0f), Offset(ancho, brazo), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(0f, alto - brazo), Offset(0f, alto), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(0f, alto), Offset(brazo, alto), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(ancho - brazo, alto), Offset(ancho, alto), grosor, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(ancho, alto - brazo), Offset(ancho, alto), grosor, cap = StrokeCap.Round)
                 }
             }
             // Velo para que el texto y el botón de salir se lean sobre cualquier
@@ -270,9 +271,9 @@ fun ScannerScreen(
             Box(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .padding(vertical = Espacio.l),
+                    .padding(Espacio.l)
+                    .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.extraLarge)
+                    .padding(horizontal = Espacio.l, vertical = Espacio.m),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -284,7 +285,6 @@ fun ScannerScreen(
                     style = MaterialTheme.typography.titleMedium,
                     color = Color.White,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = Espacio.l),
                 )
             }
             if (tieneLinterna) {
@@ -309,33 +309,35 @@ fun ScannerScreen(
                 }
             }
         } else {
-            Column(
-                Modifier.fillMaxSize().padding(Espacio.xxl),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    "Se necesita permiso de cámara para escanear.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(Espacio.l))
-                Button(onClick = {
-                    if (denegadoPermanente) {
-                        // El sistema no va a mostrar otro diálogo: al ajuste del SO.
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    } else {
-                        lanzadorPermiso.launch(Manifest.permission.CAMERA)
+            PantallaVacia(
+                icono = {
+                    Icon(
+                        painterResource(R.drawable.ic_qr_scanner),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp),
+                    )
+                },
+                titulo = "Se necesita permiso de cámara para escanear.",
+                accion = {
+                    Spacer(Modifier.height(Espacio.l))
+                    Button(onClick = {
+                        if (denegadoPermanente) {
+                            // El sistema no va a mostrar otro diálogo: al ajuste del SO.
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null),
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } else {
+                            lanzadorPermiso.launch(Manifest.permission.CAMERA)
+                        }
+                    }) {
+                        Text(if (denegadoPermanente) "Abrir ajustes del sistema" else "Dar permiso")
                     }
-                }) {
-                    Text(if (denegadoPermanente) "Abrir ajustes del sistema" else "Dar permiso")
-                }
-            }
+                },
+            )
         }
         // La salida va fuera del if: con el permiso denegado o sin cámara la
         // pantalla igual necesita un cierre visible, no solo el back del sistema.

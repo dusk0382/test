@@ -26,4 +26,7 @@ object Espacio {
 
     /** Área mínima táctil recomendada (accesibilidad táctil). */
     val toqueMinimo = 48.dp
+
+    /** Alto del campo de búsqueda: por encima del mínimo táctil, a la altura de un vistazo. */
+    val buscador = 56.dp
 }

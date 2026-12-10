@@ -33,6 +33,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,13 +67,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.data.local.ClaseConteo
 import com.dusk0382.cecosesolaprecios.domain.Rubro
 import com.dusk0382.cecosesolaprecios.domain.etiquetaVisible
+import com.dusk0382.cecosesolaprecios.ui.common.PantallaVacia
 import com.dusk0382.cecosesolaprecios.ui.common.RenglonProducto
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import kotlinx.coroutines.flow.StateFlow
@@ -219,14 +220,17 @@ fun CatalogScreen(
             ) {
                 Text(
                     text = "Precios",
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.headlineMedium,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onScan) {
+                // Escanear es la acción secundaria del catálogo (en la feria, el
+                // código se lee antes de teclear): va tonal para que se encuentre
+                // sin competir con la acción primaria, que vive en cada tarjeta.
+                FilledTonalIconButton(onScan) {
                     Icon(
                         painterResource(R.drawable.ic_qr_scanner),
                         contentDescription = "Escanear código de barras",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
                 IconButton(onClick = { filtrosAbiertos = true }) {
@@ -320,7 +324,10 @@ fun CatalogScreen(
                             }
                         } else {
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
+                                // Adaptativa: 2 columnas en teléfono, más columnas
+                                // reveladas en ventanas anchas en vez de estirar
+                                // la tarjeta (DESIGN.md §4).
+                                columns = GridCells.Adaptive(minSize = 140.dp),
                                 state = gridState,
                                 contentPadding = PaddingValues(
                                     start = Espacio.m,
@@ -425,8 +432,8 @@ private fun CampoBusqueda(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(Espacio.toqueMinimo)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, MaterialTheme.shapes.extraLarge),
+            .height(Espacio.buscador)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.extraLarge),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -527,22 +534,23 @@ private fun EstadoVacio(
             ("Limpiar los filtros" to onLimpiarFiltros)
         else -> "Sin productos para mostrar." to null
     }
-    Column(
-        Modifier.fillMaxSize().padding(Espacio.xxl),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = mensaje,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        if (accion != null) {
-            Spacer(Modifier.height(Espacio.m))
-            TextButton(onClick = accion.second) { Text(accion.first) }
-        }
-    }
+    PantallaVacia(
+        icono = {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(32.dp),
+            )
+        },
+        titulo = mensaje,
+        accion = {
+            if (accion != null) {
+                Spacer(Modifier.height(Espacio.m))
+                TextButton(onClick = accion.second) { Text(accion.first) }
+            }
+        },
+    )
 }
 
 /**

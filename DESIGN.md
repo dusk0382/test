@@ -38,6 +38,15 @@ Consecuencias concretas:
 - La jerarquía se hace con **tamaño y peso de tipografía**, no con bordes de
   color, sombras ni cajas anidadas.
 
+> **Rediseño 2026-12-10.** La dirección no cambia; cambia la expresión. Radios un
+> paso más grandes (§5), el precio de tarjeta sube a 22sp con cifras tabulares, el
+> control de la tarjeta es un botón «Agregar» con etiqueta (no un icono solo), la
+> acción del detalle queda fija abajo (§7), ajustes se agrupa en contenedores sin
+> divisores, los estados vacíos llevan un icono en disco tonal y la grilla revela
+> columnas en ventanas medianas/anchas en vez de estirar tarjetas (§4, §7). Todo
+> esto se hizo sin tocar la paleta, el movimiento de 150 ms ni ninguna regla de
+> §§1–3: son las partes medidas, y el rediseño no las renegocia.
+
 ## 3. Reglas prohibidas (slop detectado en esta app y en el resto del mundo)
 
 Estas son las que ya cometimos. Ninguna vuelve sin justificación escrita aquí:
@@ -77,7 +86,7 @@ una tarjeta distinta por pantalla. Vive en `ui/common/RenglonProducto.kt`:
 ├──────────────────┤
 │ Nombre a 2 líneas           ← bodyMedium, sentence case si viene en MAYÚSCULAS
 │ Bs 1.365,50                 ← precio en su propia línea
-│              [ − 2 + ]  o  [ + ]   ← control debajo, alineado a la derecha
+│              [ − 2 + ]  o  [ Agregar ]   ← control debajo, alineado a la derecha
 └──────────────────┘
 ```
 
@@ -98,8 +107,10 @@ El control no le roba ancho al nombre ni compite con la plata.
 
 Reglas del primitivo:
 
-- Ancho fijo 2 columnas (`LazyVerticalGrid`, no staggered: ritmo parejo y medición
-  más barata).
+- Ancho fijo 2 columnas en teléfono (`LazyVerticalGrid`, no staggered: ritmo
+  parejo y medición más barata). En ventanas medianas/anchas las columnas son
+  adaptativas (`GridCells.Adaptive`): se revelan más columnas en vez de estirar
+  la tarjeta — revelar, no estirar.
 - Caja de imagen **1:1** (`Modifier.aspectRatio(1f)`), `ContentScale.Fit` sobre
   `PlatoImagen`. El plato es **claro en los dos temas** a propósito: las fotos
   del origen vienen recortadas sobre blanco, así que su fondo se funde con el
@@ -111,11 +122,14 @@ Reglas del primitivo:
 - Precio: cifras tabulares, siempre con separador de miles es-VE, y pintado por
   `PriceText` — el único componente que escribe un precio en la app. El color por
   defecto es `LocalColoresPrecio.acento`, **nunca** `colorScheme.primary`.
-- El stepper reemplaza al botón `+` **en el mismo espacio reservado** (la línea de
-  abajo, a la derecha) cuando el producto ya está en el carrito: agregar deja de
-  requerir abrir el detalle y la tarjeta no cambia de alto. El precio no comparte
-  línea con el control: dos círculos de 48 dp son más fuertes que el número, y en
-  una pantalla de precios no puede ganar el stepper.
+- El stepper reemplaza al botón «Agregar» **en el mismo espacio reservado** (la
+  línea de abajo, a la derecha) cuando el producto ya está en el carrito: agregar
+  deja de requerir abrir el detalle y la tarjeta no cambia de alto. El botón lleva
+  etiqueta además del icono (un `+` solo se adivina; «Agregar» se lee de un
+  vistazo con el sol encima) y comparte el alto de 40 dp con el stepper para que
+  las filas queden alineadas. El precio no comparte línea con el control: dos
+  círculos de 48 dp son más fuertes que el número, y en una pantalla de precios no
+  puede ganar el stepper.
 - Nada más en la tarjeta. Ni categoría, ni marca, ni descripción.
 
 ## 5. Tokens
@@ -130,7 +144,7 @@ Reglas del primitivo:
 - **Espaciado**: base 4 dp. Gutters de pantalla 16, entre tarjetas 12, dentro de
   tarjeta 8, entre secciones 24. Un `object Espacio` es el único lugar donde se
   escriben números de espaciado.
-- **Formas**: `extraSmall 8`, `small 12`, `medium 16`, `large 20`, `extraLarge 28`.
+- **Formas**: `extraSmall 12`, `small 16`, `medium 24`, `large 28`, `extraLarge 36`.
   Full-round solo para interactivos (buscador, chips, botones).
 - **Movimiento** (funcional, no decorativo): 150 ms para cambios de estado (barra
   inferior, badge del carrito y transiciones del `NavHost`); spring solo en el
@@ -251,10 +265,15 @@ de cada una. Este documento dice **por qué**; las skills dicen **dónde**.
   muestra **siempre** imagen, nombre, precio y el control de carrito. El `%` de
   variación y el precio solidario **no** van en la tarjeta aunque existan para
   algunos productos: van en el detalle, donde están todos los datos.
-- **Detalle**: nombre, precio grande, precio solidario en USD si existe, y **solo los
-  datos reales** (se ocultan presentación vacía, marca redundante). Acción fija
-  abajo: stepper si ya está en el carrito, botón si no. Sin imagen gigante vacía.
-- **Ajustes**: frescura de las dos fuentes, tasa, ferias y total de productos.
+- **Detalle**: nombre (una sola vez, bajo la imagen; el app bar no lo repite),
+  precio grande, y **solo los datos reales** (se ocultan presentación vacía,
+  marca redundante). Acción **fija abajo** (`bottomBar` del `Scaffold`): stepper
+  si ya está en el carrito, botón si no. Estaba al final del scroll y con una mano
+  ocupada el pulgar no llega; fija abajo también se ve sin scrollear. Sin imagen
+  gigante vacía.
+- **Ajustes**: frescura de las dos fuentes, tasa, ferias y total de productos,
+  cada sección en su contenedor (`surfaceContainerHigh`, sin divisores: el
+  contenedor agrupa, el divisor solo separa).
   Avisa si el precio solidario tiene más de 12 h y ofrece reconstruir el
   enriquecimiento (borra el CEC y lo vuelve a bajar; favoritos y carrito se
   conservan). El toggle se llama “Mostrar precio solidario (USD)”, no “precios en

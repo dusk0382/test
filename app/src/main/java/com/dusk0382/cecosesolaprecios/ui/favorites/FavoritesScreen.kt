@@ -8,9 +8,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,6 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import com.dusk0382.cecosesolaprecios.ui.common.PantallaVacia
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -91,7 +97,7 @@ fun FavoritesScreen(
         ) {
             Text(
                 "Favoritos",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = Espacio.l, vertical = Espacio.s),
@@ -120,25 +126,24 @@ fun FavoritesScreen(
             // Room todavía no respondió: un hueco honesto, no un vacío falso.
             !cargado -> Box(Modifier.fillMaxWidth().weight(1f))
 
-            favoritos.isEmpty() -> Box(
-                Modifier.fillMaxWidth().weight(1f),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Sin favoritos todavía", style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        "Toca el corazón en un producto para tenerlo a mano.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = Espacio.xs),
+            favoritos.isEmpty() -> PantallaVacia(
+                icono = {
+                    Icon(
+                        Icons.Outlined.FavoriteBorder,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(32.dp),
                     )
-                }
-            }
+                },
+                titulo = "Sin favoritos todavía",
+                cuerpo = "Toca el corazón en un producto para tenerlo a mano.",
+                modifier = Modifier.fillMaxWidth().weight(1f),
+            )
 
-            // Misma grilla fija de 2 que el catálogo: el primitivo se ve y se
+            // Misma grilla adaptativa que el catálogo: el primitivo se ve y se
             // comporta idéntico en ambas pantallas (DESIGN.md §4).
             else -> LazyVerticalGrid(
-                columns = GridCells.Fixed(2),
+                columns = GridCells.Adaptive(minSize = 140.dp),
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(Espacio.m),
                 horizontalArrangement = Arrangement.spacedBy(Espacio.m),

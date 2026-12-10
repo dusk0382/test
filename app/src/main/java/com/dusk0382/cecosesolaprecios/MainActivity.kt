@@ -18,6 +18,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -178,6 +179,12 @@ private fun AppNav(mainVm: MainViewModel) {
                             },
                             label = { Text(d.label) },
                             iconPosition = NavigationItemIconPosition.Top,
+                            // Indicador cálido de marca en vez del tono por defecto:
+                            // el par onSurface/primaryContainer está medido en
+                            // TemaContrasteTest (claro y oscuro).
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                            ),
                         )
                     }
                 }

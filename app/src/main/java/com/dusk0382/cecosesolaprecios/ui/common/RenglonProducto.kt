@@ -11,25 +11,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
@@ -38,6 +37,7 @@ import com.dusk0382.cecosesolaprecios.data.local.ProductEntity
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
 import com.dusk0382.cecosesolaprecios.ui.theme.TintaSobrePlato
 
 /**
@@ -107,7 +107,7 @@ fun RenglonProducto(
                 PriceText(
                     valor = precio,
                     prefix = moneda,
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    style = PrecioTarjeta,
                     modifier = Modifier.fillMaxWidth(),
                 )
 
@@ -130,14 +130,16 @@ private fun IconoFavorito(
     Box(
         modifier
             .size(Espacio.toqueMinimo)
-            .clip(MaterialTheme.shapes.extraLarge)
+            .background(PlatoImagen, MaterialTheme.shapes.extraLarge)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             if (activo) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = if (activo) "Quitar de favoritos" else "Agregar a favoritos",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            // El disco es del plato (claro en los dos temas), así que la tinta
+            // también es la del plato: un tono del tema se perdería en oscuro.
+            tint = TintaSobrePlato,
             modifier = Modifier.size(20.dp),
         )
     }
@@ -151,14 +153,19 @@ private fun ControlCarrito(
     if (cantidad > 0) {
         Stepper(cantidad = cantidad, onCantidad = onCantidad)
     } else {
-        FilledIconButton(
+        // «Agregar» con etiqueta, no un «+» solo: a plena luz un icono circular
+        // se adivina, la palabra se lee. Mismo alto de 40 dp que el stepper para
+        // que la fila de la tarjeta no cambie al entrar/salir del carrito.
+        Button(
             onClick = { onCantidad(1) },
-            colors = IconButtonDefaults.filledIconButtonColors(
+            colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         ) {
-            Icon(Icons.Filled.Add, contentDescription = "Agregar al carrito", modifier = Modifier.size(20.dp))
+            Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(Espacio.s))
+            Text("Agregar")
         }
     }
 }

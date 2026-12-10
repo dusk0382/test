@@ -70,13 +70,17 @@ val Typography = Typography(
  * dígito y se comparan de un vistazo. `tnum` no cambia el ancho del texto en
  * columnas de distinto largo, que es justo lo que hace ruidosa una lista de precios.
  */
-val PrecioDetalle: TextStyle = Typography.headlineMedium.copy(fontFeatureSettings = "tnum")
+val PrecioDetalle: TextStyle = Typography.headlineMedium.copy(
+    fontSize = 32.sp,
+    lineHeight = 38.sp,
+    fontFeatureSettings = "tnum",
+)
 
 /** Precio en tarjeta: cifra protagonista con tabulares para comparar de un vistazo. */
 val PrecioTarjeta: TextStyle = Typography.titleLarge.copy(
-    fontSize = 21.sp,
-    lineHeight = 26.sp,
-    fontWeight = FontWeight.Bold,
+    fontSize = 22.sp,
+    lineHeight = 27.sp,
+    fontWeight = FontWeight.ExtraBold,
     fontFeatureSettings = "tnum",
 )
 

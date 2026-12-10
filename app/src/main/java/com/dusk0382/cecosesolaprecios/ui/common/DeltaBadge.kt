@@ -3,8 +3,10 @@ package com.dusk0382.cecosesolaprecios.ui.common
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -49,25 +51,31 @@ fun DeltaBadge(
     val colores = LocalColoresPrecio.current
     val tint = if (subio) colores.sube else colores.baja
 
-    Row(
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         // Una sola frase para el lector: sin esto lee "+5%" como símbolos
         // sueltos. El texto visual no cambia.
         modifier = modifier.clearAndSetSemantics {
             contentDescription = if (subio) "Subió $pct por ciento" else "Bajó $pct por ciento"
         },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Espacio.minimo),
     ) {
-        Image(
-            painter = painterResource(if (subio) R.drawable.ic_trending_up else R.drawable.ic_trending_down),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(tint),
-            modifier = Modifier.size(14.dp),
-        )
-        Text(
-            text = "${if (subio) "+" else "−"}$pct%",
-            style = MaterialTheme.typography.labelMedium,
-            color = tint,
-        )
+        Row(
+            Modifier.padding(horizontal = Espacio.s, vertical = Espacio.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Espacio.minimo),
+        ) {
+            Image(
+                painter = painterResource(if (subio) R.drawable.ic_trending_up else R.drawable.ic_trending_down),
+                contentDescription = null,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = Modifier.size(14.dp),
+            )
+            Text(
+                text = "${if (subio) "+" else "−"}$pct%",
+                style = MaterialTheme.typography.labelMedium,
+                color = tint,
+            )
+        }
     }
 }

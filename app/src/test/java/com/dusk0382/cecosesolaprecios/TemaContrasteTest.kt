@@ -49,6 +49,12 @@ class TemaContrasteTest {
         verificar("acento de precio sobre surfaceContainerHighest", Paleta.AcentoPrecioClaro, Paleta.SuperficieMaximaClaro, AA_TEXTO)
         verificar("precio que sube", Paleta.SubeClaro, Paleta.SuperficieClaro, AA_TEXTO)
         verificar("precio que baja", Paleta.BajaClaro, Paleta.SuperficieClaro, AA_TEXTO)
+        // La variación va en píldora sobre surfaceContainerHighest (DeltaBadge):
+        // el par se pinta desde el rediseño, así que se mide acá (DESIGN.md §6.2).
+        verificar("precio que sube sobre surfaceContainerHighest", Paleta.SubeClaro, Paleta.SuperficieMaximaClaro, AA_TEXTO)
+        verificar("precio que baja sobre surfaceContainerHighest", Paleta.BajaClaro, Paleta.SuperficieMaximaClaro, AA_TEXTO)
+        // Indicador de la barra inferior: icono/etiqueta sobre primaryContainer.
+        verificar("onSurface sobre primaryContainer (indicador nav)", Paleta.SobreSuperficieClaro, Paleta.MarcaContenedorClaro, AA_TEXTO)
 
         // Secundario/terciario definidos (antes caían al violeta por defecto)
         verificar("onSecondary sobre secondary", Paleta.SobreSecundarioClaro, Paleta.SecundarioClaro, AA_TEXTO)
@@ -74,6 +80,9 @@ class TemaContrasteTest {
         verificar("acento de precio sobre surfaceContainerHighest", Paleta.AcentoPrecioOscuro, Paleta.SuperficieMaximaOscura, AA_TEXTO)
         verificar("precio que sube", Paleta.SubeOscuro, Paleta.SuperficieOscura, AA_TEXTO)
         verificar("precio que baja", Paleta.BajaOscuro, Paleta.SuperficieOscura, AA_TEXTO)
+        verificar("precio que sube sobre surfaceContainerHighest", Paleta.SubeOscuro, Paleta.SuperficieMaximaOscura, AA_TEXTO)
+        verificar("precio que baja sobre surfaceContainerHighest", Paleta.BajaOscuro, Paleta.SuperficieMaximaOscura, AA_TEXTO)
+        verificar("onSurface sobre primaryContainer (indicador nav)", Paleta.SobreSuperficieOscuro, Paleta.MarcaContenedorOscuro, AA_TEXTO)
 
         verificar("onSecondary sobre secondary", Paleta.SobreSecundarioOscuro, Paleta.SecundarioOscuro, AA_TEXTO)
         verificar("onSecondaryContainer sobre secondaryContainer", Paleta.SobreSecundarioContenedorOscuro, Paleta.SecundarioContenedorOscuro, AA_TEXTO)

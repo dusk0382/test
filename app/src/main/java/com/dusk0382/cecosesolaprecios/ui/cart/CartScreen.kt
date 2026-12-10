@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -29,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -65,6 +67,7 @@ import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.common.PantallaVacia
 import com.dusk0382.cecosesolaprecios.ui.common.PriceText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -173,17 +176,28 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
+            Text(
+                "Carrito",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(start = Espacio.l, top = Espacio.m, bottom = Espacio.xs),
+            )
             if (!cargado) {
                 // Room todavía no respondió: un hueco honesto, no un vacío falso.
                 Box(Modifier.fillMaxWidth().weight(1f))
             } else if (lineas.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        "El carrito está vacío.\nAgrega productos desde la lista.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                PantallaVacia(
+                    icono = {
+                        Icon(
+                            Icons.Filled.ShoppingCart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(32.dp),
+                        )
+                    },
+                    titulo = "El carrito está vacío",
+                    cuerpo = "Agrega productos desde la lista.",
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -207,44 +221,54 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
             }
 
             if (lineas.isNotEmpty()) {
-                Spacer(Modifier.height(Espacio.s))
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.s),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                // Total y acciones en una tarjeta flotante inferior: es lo que
+                // el pulgar busca al terminar, siempre en el mismo sitio.
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.padding(horizontal = Espacio.m, vertical = Espacio.s),
                 ) {
-                    Column {
-                        Text("Total", style = MaterialTheme.typography.titleMedium)
-                        if (totalCec == null && lineas.isNotEmpty()) {
-                            Text(
-                                "Algunos productos sin precio en dólares",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Column(Modifier.fillMaxWidth().padding(Espacio.m)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column {
+                                Text("Total", style = MaterialTheme.typography.titleMedium)
+                                if (totalCec == null && lineas.isNotEmpty()) {
+                                    Text(
+                                        "Algunos productos sin precio en dólares",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            PriceText(
+                                valor = if (mostrarTotalUsd) totalCec!! else totalBs,
+                                prefix = if (mostrarTotalUsd) "USD" else "Bs",
+                                style = PrecioDetalle,
                             )
                         }
-                    }
-                    PriceText(
-                        valor = if (mostrarTotalUsd) totalCec!! else totalBs,
-                        prefix = if (mostrarTotalUsd) "USD" else "Bs",
-                        style = PrecioDetalle,
-                    )
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Espacio.m, vertical = Espacio.s),
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                ) {
-                    Button(
-                        onClick = { compartirCarrito(context, lineas) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Espacio.s))
-                        Text("Compartir")
-                    }
-                    OutlinedButton(onClick = { confirmarVaciar = true }) {
-                        Icon(Icons.Filled.Delete, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Espacio.s))
-                        Text("Vaciar")
+                        Spacer(Modifier.height(Espacio.s))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                        ) {
+                            Button(
+                                onClick = { compartirCarrito(context, lineas) },
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(Espacio.s))
+                                Text("Compartir")
+                            }
+                            OutlinedButton(onClick = { confirmarVaciar = true }) {
+                                Icon(Icons.Filled.Delete, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(Espacio.s))
+                                Text("Vaciar")
+                            }
+                        }
                     }
                 }
             }

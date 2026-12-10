@@ -20,12 +20,12 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -205,6 +205,12 @@ fun SettingsScreen(
                 .padding(Espacio.l),
         ) {
             Seccion("Datos")
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+            Column(Modifier.fillMaxWidth().padding(Espacio.l)) {
             val pendiente = if (estado.cargado) "nunca" else "leyendo…"
             // El mirror guarda "2026-09-26 19:00:24" crudo y la API oficial guarda
             // epoch millis. Mostrar uno en ISO y el otro con "26/09/2026 a las
@@ -239,6 +245,7 @@ fun SettingsScreen(
             Button(
                 onClick = vm::verificar,
                 enabled = !estado.verificando && !estado.reconstruyendo,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (estado.verificando) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -250,6 +257,7 @@ fun SettingsScreen(
             OutlinedButton(
                 onClick = { confirmarReconstruccion = true },
                 enabled = !estado.verificando && !estado.reconstruyendo,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (estado.reconstruyendo) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -266,10 +274,15 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(Modifier.height(Espacio.xl))
-            HorizontalDivider()
+            }
+            }
             Seccion("Apariencia")
-
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+            Column(Modifier.fillMaxWidth().padding(Espacio.l)) {
             Text("Tema", style = MaterialTheme.typography.bodyMedium)
             Spacer(Modifier.height(Espacio.xs))
             Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
@@ -292,15 +305,23 @@ fun SettingsScreen(
 
 
 
-            Spacer(Modifier.height(Espacio.xl))
-            HorizontalDivider()
+            }
+            }
             Seccion("Fuente")
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+            Column(Modifier.fillMaxWidth().padding(Espacio.l)) {
             Text(
                 "Precios tomados de precios.cecosesola.coop y de la lista oficial de Cecosesola. " +
                     "Los precios pueden variar por feria; verifica en la feria más cercana.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            }
+            }
             Spacer(Modifier.height(Espacio.xl))
         }
     }
