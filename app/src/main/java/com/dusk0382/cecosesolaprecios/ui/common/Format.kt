@@ -35,10 +35,12 @@ private val numberFormat = ThreadLocal.withInitial { DecimalFormat("#,##0.00", s
 private val fechaFormat = ThreadLocal.withInitial {
     SimpleDateFormat("dd/MM/yyyy 'a las' HH:mm", Locale("es", "VE"))
 }
-/** El formato crudo del mirror: "2026-09-26 19:00:24". Sin zona: es hora local
- *  del servidor que corrió el scraper. */
+/** El formato crudo del mirror: "2026-09-26 19:00:24". El scraper lo escribe
+ *  en UTC; se parsea como UTC y se muestra en la hora local del equipo. */
 private val fechaMirror = ThreadLocal.withInitial {
-    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale("es", "VE"))
+    SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale("es", "VE")).apply {
+        timeZone = TimeZone.getTimeZone("UTC")
+    }
 }
 /** El `updatedAt` de la API oficial llega en ISO-8601 UTC con milisegundos:
  *  "2026-09-12T21:24:27.906Z". La `Z` del patrón es literal, no una zona, así
@@ -63,9 +65,8 @@ fun formatFechaHora(millis: Long): String =
  * comparables de un vistazo: en el screenshot se veía "2026-09-26 19:00:24" al
  * lado de "26/09/2026 a las 01:43", en la misma columna.
  *
- * Sin sufijo de zona: esa hora es la del servidor que corrió el scraper, en su
- * propio huso. Agregar "Z" la correría al leerla y mostraría una hora que no
- * coincide con la que dice el origen.
+ * El mirror lo escribe GitHub Actions en UTC, así que se interpreta como UTC y
+ * se muestra en la hora local del teléfono.
  *
  * Si el formato no fuera el esperado se devuelve el texto tal cual, sin fallar:
  * es un dato de terceros y no vale la pena romper una pantalla por una fecha rara.

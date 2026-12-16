@@ -127,7 +127,7 @@ class SettingsViewModel @Inject constructor(
                 val ok = runCatching { repo.syncBase() }
                     .onFailure { Log.w("CecoSync", "verificar: syncBase fallo: ${it.message}", it) }
                     .isSuccess
-                repo.requestEnrich()
+                if (ok) repo.requestEnrich()
                 mensaje = if (ok) {
                     "Lista base actualizada. Enriqueciendo en segundo plano…"
                 } else {

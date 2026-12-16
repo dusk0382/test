@@ -133,6 +133,18 @@ class RubrosTest {
     }
 
     @Test
+    fun `aseo y despensa no se cuelan en dulces ni panaderia`() {
+        assertEquals(Rubro.LIMPIEZA_Y_ASEO, rubroDe("Gelatina De Cabello Rolda 250gr"))
+        assertEquals(Rubro.LIMPIEZA_Y_ASEO, rubroDe("Crema de Peinar SKALA Brasil"))
+        assertEquals(Rubro.LIMPIEZA_Y_ASEO, rubroDe("Crema Colgate Triple Accion"))
+        assertEquals(Rubro.DESPENSA, rubroDe("Harina Pan Amarilla 1Kg"))
+        assertEquals(Rubro.DESPENSA, rubroDe("Harina Pan Normal 1kg"))
+        assertEquals(Rubro.DESPENSA, rubroDe("Mezcla Cachapa Pan 500gr"))
+        assertEquals(Rubro.DULCES_Y_SNACKS, rubroDe("Gelatina Sonrisa Fresa 66gr"))
+        assertEquals(Rubro.PANADERIA, rubroDe("Pan De Sandwich Integral"))
+    }
+
+    @Test
     fun `nombres en mayusculas se muestran en sentence case y los mixtos no se tocan`() {
         assertEquals("Abono liquido", formatearNombreProducto("ABONO LIQUIDO"))
         assertEquals("Aceite de oliva", formatearNombreProducto("ACEITE   DE OLIVA"))

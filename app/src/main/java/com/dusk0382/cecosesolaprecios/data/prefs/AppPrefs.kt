@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
-import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -32,7 +31,6 @@ class AppPrefs @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val keyTheme = stringPreferencesKey("theme")
-    private val keyUsd = booleanPreferencesKey("usd")
 
     /**
      * Lectura de preferencias que sobrevive a un error transitorio.
@@ -69,14 +67,7 @@ class AppPrefs @Inject constructor(
     val themeMode: Flow<ThemeMode> = lecturas()
         .map { prefs -> ThemeMode.entries.firstOrNull { it.name == prefs[keyTheme] } ?: ThemeMode.SYSTEM }
 
-    val usd: Flow<Boolean> = lecturas()
-        .map { it[keyUsd] ?: false }
-
     suspend fun setTheme(mode: ThemeMode) {
         context.dataStore.edit { it[keyTheme] = mode.name }
-    }
-
-    suspend fun setUsd(enabled: Boolean) {
-        context.dataStore.edit { it[keyUsd] = enabled }
     }
 }

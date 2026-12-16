@@ -1,5 +1,6 @@
 package com.dusk0382.cecosesolaprecios.data.repository
 
+import com.dusk0382.cecosesolaprecios.data.local.CartItemEntity
 import com.dusk0382.cecosesolaprecios.data.local.ProductEntity
 import com.dusk0382.cecosesolaprecios.data.remote.dto.PayloadOficial
 import com.dusk0382.cecosesolaprecios.data.remote.dto.PreciosRepoDto
@@ -43,11 +44,12 @@ object MergeEngine {
         existentes: List<ProductEntity>,
     ): List<ProductEntity> {
         val porRepoId = existentes.filter { it.repoId != null }.associateBy { it.repoId!! }
-        // Solo filas sin repoId son candidatas al fallback por nombre.
+        // Solo filas sin repoId son candidatas al fallback por nombre. Puede haber
+        // varias con el mismo nombre: se elige la de precio más cercano y no se
+        // reutiliza dos veces.
         val porNombre = existentes.filter { it.repoId == null }
-            .associateBy { it.nombreNormalizado }
-        // Un renglón no puede ser claimado dos veces en la misma pasada.
-        val claimedPorNombre = mutableSetOf<String>()
+            .groupBy { it.nombreNormalizado }
+        val claimed = mutableSetOf<Long>()
 
         return dto.productos.mapNotNull { p ->
             val normal = normalizarNombre(p.nombre)
@@ -55,9 +57,13 @@ object MergeEngine {
             // nombre. Si ya existía de una base vieja, la reconstrucción la borra.
             if (normal.isBlank()) return@mapNotNull null
             val porId = porRepoId[p.id]
-            val porNombreNorm = porNombre[normal]?.takeIf { normal !in claimedPorNombre }
+            val porNombreNorm = if (porId == null) {
+                porNombre[normal]
+                    ?.filter { it.localId !in claimed }
+                    ?.minByOrNull { kotlin.math.abs(it.precioBs - p.precio) }
+            } else null
             val vieja = porId ?: porNombreNorm
-            if (porNombreNorm != null) claimedPorNombre += normal
+            if (vieja != null) claimed += vieja.localId
             // La clase (rubro) se recalcula siempre: el nombre manda sobre el tag
             // heredado de la API, que es mas especifico pero menos confiable.
             val clase = rubroDe(p.nombre).name
@@ -129,18 +135,29 @@ object MergeEngine {
             .filter { it.barcode != null && esBarcodeValido(it.barcode) }
             .associateBy { it.barcode!! }
         // Solo filas sin apiId son candidatas al fallback por nombre: una fila con
-        // apiId pertenece a otro producto de la API aunque se llame igual.
+        // apiId pertenece a otro producto de la API aunque se llame igual. Con
+        // nombres repetidos hay que recorrer las filas sin usar: quedarse con la
+        // primera dejaba duplicados sin enriquecer y creaba filas nuevas de más.
         val porNombre = existentes.filter { it.apiId == null }
             .groupBy { it.nombreNormalizado }
-            .mapValues { (_, filas) -> filas.first() }
         val claimed = mutableSetOf<Long>()
 
         return enriquecidos.map { e ->
             val normal = normalizarNombre(e.nombre)
-            val vieja = porApiId[e.apiId]
-                ?: e.barcode?.let { porBarcode[it] }
-                ?: porNombre[normal]?.takeIf { it.localId !in claimed }
-            vieja?.let { claimed += it.localId }
+            val porId = porApiId[e.apiId]
+            val porCodigo = if (porId == null) {
+                e.barcode?.let { porBarcode[it] }?.takeIf { it.localId !in claimed }
+            } else null
+            val porNombreNorm = if (porId == null && porCodigo == null) {
+                val precioBsApi = tasaVedPorCec?.let { e.precioCec * it }
+                porNombre[normal]
+                    ?.filter { it.localId !in claimed }
+                    ?.minByOrNull { fila ->
+                        if (precioBsApi == null) 0.0 else kotlin.math.abs(fila.precioBs - precioBsApi)
+                    }
+            } else null
+            val vieja = porId ?: porCodigo ?: porNombreNorm
+            if (vieja != null) claimed += vieja.localId
             vieja?.copy(
                 nombre = e.nombre,
                 nombreNormalizado = normalizarNombre(e.nombre),
@@ -222,3 +239,44 @@ data class ApiEnriquecido(
     val imagen: String?,
     val updatedAt: String?,
 )
+
+data class CambioCarrito(
+    val upsert: List<CartItemEntity>,
+    val borrar: Set<Long>,
+)
+
+/**
+ * Recalcula el carrito cuando se reconstruye el catálogo: los ids viejos se
+ * remapean a los nuevos y, si dos filas viejas caen en el mismo producto, las
+ * cantidades se suman en vez de perder una.
+ */
+fun remapearCarrito(
+    actuales: List<CartItemEntity>,
+    destinos: Map<Long, Long?>,
+): CambioCarrito {
+    val porProducto = LinkedHashMap<Long, CartItemEntity>()
+    fun agregar(id: Long, item: CartItemEntity) {
+        val previo = porProducto[id]
+        porProducto[id] = if (previo == null) {
+            item.copy(productId = id)
+        } else {
+            previo.copy(
+                quantity = previo.quantity + item.quantity,
+                addedAt = minOf(previo.addedAt, item.addedAt),
+            )
+        }
+    }
+    actuales.forEach { item ->
+        if (item.productId in destinos) {
+            destinos[item.productId]?.let { agregar(it, item) }
+        } else {
+            agregar(item.productId, item)
+        }
+    }
+    val originales = actuales.associateBy { it.productId }
+    val upsert = porProducto.values.filter { nuevo ->
+        val viejo = originales[nuevo.productId]
+        viejo == null || viejo.quantity != nuevo.quantity || viejo.addedAt != nuevo.addedAt
+    }
+    return CambioCarrito(upsert, originales.keys - porProducto.keys)
+}

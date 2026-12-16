@@ -19,10 +19,5 @@ class MainViewModel @Inject constructor(
     val themeMode: StateFlow<ThemeMode> = prefs.themeMode
         .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.SYSTEM)
 
-    /** true = mostrar precios en USD (CEC) cuando la API oficial los aportó. */
-    val usd: StateFlow<Boolean> = prefs.usd
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { prefs.setTheme(mode) }
-    fun setUsd(enabled: Boolean) = viewModelScope.launch { prefs.setUsd(enabled) }
 }

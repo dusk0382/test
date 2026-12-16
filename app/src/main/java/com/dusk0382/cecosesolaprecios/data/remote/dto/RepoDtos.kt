@@ -21,3 +21,14 @@ data class ProductoRepoDto(
     @SerialName("precio") val precio: Double,
     @SerialName("imagen") val imagen: String? = null,
 )
+
+/** Rechaza un mirror vacío o inconsistente antes de tocar la base. */
+fun PreciosRepoDto.validar(): PreciosRepoDto {
+    if (productos.isEmpty()) throw java.io.IOException("precios.json vino vacío")
+    if (totalProductos > 0 && totalProductos != productos.size) {
+        throw java.io.IOException(
+            "precios.json: total_productos=$totalProductos pero hay ${productos.size} productos",
+        )
+    }
+    return this
+}

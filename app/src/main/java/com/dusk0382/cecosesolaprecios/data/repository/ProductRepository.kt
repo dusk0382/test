@@ -88,8 +88,10 @@ class ProductRepository @Inject constructor(
     fun isFavoriteFlow(id: Long): Flow<Boolean> = db.favoriteDao().isFavoriteFlow(id)
 
     suspend fun toggleFavorite(id: Long) = withContext(Dispatchers.IO) {
-        val dao = db.favoriteDao()
-        if (dao.isFavorite(id)) dao.remove(id) else dao.add(FavoriteEntity(id))
+        db.withTransaction {
+            val dao = db.favoriteDao()
+            if (dao.isFavorite(id)) dao.remove(id) else dao.add(FavoriteEntity(id))
+        }
     }
 
     // — carrito —
@@ -183,12 +185,21 @@ class ProductRepository @Inject constructor(
             val nuevas = if (necesitaReconstruir) {
                 reconstruirCatalogo(dto, existentes)
             } else {
+                val idsMirror = dto.productos.map { it.id }.toSet()
+                val obsoletos = existentes.filter { it.repoId != null && it.repoId !in idsMirror }
+                if (obsoletos.isNotEmpty()) {
+                    val ids = obsoletos.map { it.localId }
+                    productDao.deleteByIds(ids)
+                    ids.forEach { id ->
+                        db.favoriteDao().remove(id)
+                        db.cartDao().remove(id)
+                    }
+                }
                 val incremental = MergeEngine.filasDesdeRepo(dto, existentes)
                 productDao.upsertAll(incremental)
                 incremental
             }
             metaDao.put(MetaEntity(MetaKeys.REPO_DATE, dto.fechaActualizacion))
-            metaDao.put(MetaEntity(MetaKeys.REPO_SYNC_AT, System.currentTimeMillis().toString()))
             metaDao.put(MetaEntity(MetaKeys.MIRROR_ID_SCHEME, esquemaActual))
             metaDao.put(MetaEntity(MetaKeys.CATALOG_REBUILD, REBUILD_VERSION))
             // El mirror declara cuántos productos trae. Si no coincide con lo que
@@ -247,12 +258,6 @@ class ProductRepository @Inject constructor(
         } else {
             db.favoriteDao().all().filter { it.productId in idsViejos }
         }
-        val carrito = if (idsViejos.isEmpty()) {
-            emptyList()
-        } else {
-            db.cartDao().all().filter { it.productId in idsViejos }
-        }
-
         if (idsViejos.isNotEmpty()) productDao.deleteByIds(idsViejos.toList())
 
         // Las filas solo-API se conservan; si el mirror trae el mismo nombre,
@@ -267,7 +272,6 @@ class ProductRepository @Inject constructor(
             return candidatos.minByOrNull { kotlin.math.abs(it.precioBs - viejo.precioBs) }
         }
 
-        val carritoDestinos = db.cartDao().all().map { it.productId }.toMutableSet()
         favoritos.forEach { favorito ->
             val viejo = porIdViejo[favorito.productId] ?: return@forEach
             val nuevo = destino(viejo)
@@ -280,21 +284,12 @@ class ProductRepository @Inject constructor(
                 db.favoriteDao().remove(favorito.productId)
             }
         }
-        carrito.forEach { item ->
-            val viejo = porIdViejo[item.productId] ?: return@forEach
-            val nuevo = destino(viejo)
-            if (nuevo == null) {
-                db.cartDao().remove(item.productId)
-                return@forEach
-            }
-            if (nuevo.localId != item.productId) {
-                if (nuevo.localId !in carritoDestinos) {
-                    db.cartDao().upsert(CartItemEntity(nuevo.localId, item.quantity, item.addedAt))
-                    carritoDestinos += nuevo.localId
-                }
-                db.cartDao().remove(item.productId)
-            }
+        val destinos = viejosMirror.associate { viejo ->
+            viejo.localId to destino(viejo)?.localId
         }
+        val cambios = remapearCarrito(db.cartDao().all(), destinos)
+        cambios.borrar.forEach { db.cartDao().remove(it) }
+        cambios.upsert.forEach { db.cartDao().upsert(it) }
         return filas
     }
 

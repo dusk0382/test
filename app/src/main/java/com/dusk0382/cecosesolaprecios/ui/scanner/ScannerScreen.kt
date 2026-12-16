@@ -460,14 +460,12 @@ private fun bindCamera(
                 .build()
                 .also { useCase ->
                     useCase.setAnalyzer(executor) { proxy ->
-                        // `proxy.close()` tiene que estar en un finally. Antes solo
-                        // se cerraba desde el callback de `addOnCompleteListener`, así
-                        // que si `InputImage.fromMediaImage` o `scanner.process`
-                        // lanzaban, el frame no se liberaba nunca. ImageAnalysis
-                        // tiene un presupuesto chico de frames en vuelo: uno
-                        // fugado y el análisis deja de entregar frames para siempre.
+                        val mediaImage = proxy.image
+                        if (mediaImage == null) {
+                            proxy.close()
+                            return@setAnalyzer
+                        }
                         try {
-                            val mediaImage = proxy.image ?: return@setAnalyzer
                             val input = InputImage.fromMediaImage(
                                 mediaImage,
                                 proxy.imageInfo.rotationDegrees,
@@ -476,9 +474,10 @@ private fun bindCamera(
                                 .addOnSuccessListener { codes ->
                                     onCode(codes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue)
                                 }
+                                // El frame tiene que seguir vivo mientras ML Kit lo lee.
+                                .addOnCompleteListener { proxy.close() }
                         } catch (e: Exception) {
                             Log.w(TAG, "fallo analizando un frame: ${e.message}", e)
-                        } finally {
                             proxy.close()
                         }
                     }

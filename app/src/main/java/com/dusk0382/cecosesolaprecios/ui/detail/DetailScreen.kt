@@ -65,7 +65,6 @@ fun DetailScreen(
     val p = (estado as? EstadoDetalle.Listo)?.producto
     val fav by vm.esFavorito.collectAsStateWithLifecycle()
     val qty by vm.cantidadEnCarrito.collectAsStateWithLifecycle()
-    val ultimaUsd by vm.ultimaActualizacionUsd.collectAsStateWithLifecycle()
 
     Scaffold(
         // El Scaffold de MainActivity ya aplicó los insets del sistema; sin esto

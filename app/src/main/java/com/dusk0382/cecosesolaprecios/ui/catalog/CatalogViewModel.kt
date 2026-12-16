@@ -180,15 +180,6 @@ class CatalogViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /**
-     * true si el último enrich exitoso tiene más de 12 h (o nunca hubo uno).
-     * El catálogo lo usa para avisar que los precios solidarios en USD pueden
-     * estar viejos; al terminar un enrich, `API_SYNC_AT` cambia y el aviso se va.
-     */
-    val enrichViejo: StateFlow<Boolean> = repo.apiSyncAtFlow()
-        .map { ultimo -> ultimo == null || System.currentTimeMillis() - ultimo > 12L * 60 * 60 * 1000 }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
-
-    /**
      * Resultados de la grilla **y la clave que los produjo**. El debounce va solo
      * sobre la búsqueda: cambiar un filtro o el orden tiene que consultarse ya, no
      * 220 ms después, porque son toques a propósito y no tecleo.

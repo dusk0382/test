@@ -3,6 +3,7 @@ package com.dusk0382.cecosesolaprecios.data.remote
 import android.content.Context
 import com.dusk0382.cecosesolaprecios.data.remote.dto.GraphqlEnvelope
 import com.dusk0382.cecosesolaprecios.data.remote.dto.PreciosRepoDto
+import com.dusk0382.cecosesolaprecios.data.remote.dto.validar
 import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.MediaType.Companion.toMediaType
@@ -58,7 +59,7 @@ class RepoApi(private val client: HttpClients) {
             if (!resp.isSuccessful) throw HttpStatusException(resp.code, URL)
             val body = resp.body?.string()
                 ?: throw java.io.IOException("HTTP ${resp.code} con cuerpo vacío en $URL")
-            client.jsonFormat.decodeFromString(PreciosRepoDto.serializer(), body)
+            client.jsonFormat.decodeFromString(PreciosRepoDto.serializer(), body).validar()
         }
     }
 

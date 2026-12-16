@@ -64,7 +64,7 @@ private suspend fun ejecutarSync(
     else Log.i(TAG, "$nombre: sin cambios (idempotencia)")
     ListenableWorker.Result.success()
 } catch (e: HttpStatusException) {
-    if (e.code in 400..499) {
+    if (e.code in 400..499 && e.code != 408 && e.code != 429) {
         Log.e(TAG, "$nombre: HTTP ${e.code} en ${e.url} — permanente, no se reintenta", e)
         ListenableWorker.Result.failure()
     } else {

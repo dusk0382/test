@@ -69,7 +69,8 @@ private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
         "trapero", "bolsa", "saco", "papel", "servilleta", "aluminio", "plastico", "desechable",
         "multiuso", "cera", "vela", "velon", "tobo", "toallin", "toalla", "shampoo", "shampu",
         "champu", "dental", "cepillo", "desodorante", "prestobarba", "panal", "higiene", "mentol",
-        "avivir", "nutribela", "protector", "oki",
+        "avivir", "nutribela", "nutribella", "protector", "oki", "cabello",
+        "crema de peinar", "acondicionador", "colgate", "skala", "coletos",
     ),
     Rubro.BEBIDAS_Y_LACTEOS to reg(
         "leche", "lacteo", "yogur", "queso", "mantequilla", "matequilla", "jugo", "malta", "refresco",
@@ -89,9 +90,12 @@ private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
         "mermelada", "arequipe", "cocada", "pepito", "pepitona", "maizorito", "miel", "compota",
         "crema de arroz", "nestun",
     ),
-    Rubro.PANADERIA to reg(
-        "pan", "panad", "baguette", "arepa", "tortilla", "pastel", "torta", "semita", "francela",
-        "bizcocho", "ponque", "cachito", "catalina", "panetton",
+    // `pan` solo al principio: "Harina Pan" y otros nombres con la marca PAN al
+    // final no son panadería.
+    Rubro.PANADERIA to Regex(
+        "^(?:pan(?:es|s)?)\\b|" +
+            "\\b(?:panad|baguette|arepa|tortilla|pastel|torta|semita|francela|" +
+            "bizcocho|ponque|cachito|catalina|panetton)(?:es|s)?\\b",
     ),
     Rubro.SALSAS_Y_ADEREZOS to reg(
         "salsa", "mayonesa", "mostaza", "ketchup", "aderezo", "vinagre", "aceite", "manteca",
@@ -100,7 +104,7 @@ private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
     ),
     Rubro.DESPENSA to reg(
         "arroz", "pasta", "tallarin", "espagueti", "spaghetti", "macarron", "fideo", "harina", "maizina",
-        "maiz", "avena", "granos", "caraota", "frijol", "garbanzo", "lenteja", "azucar", "panela",
+        "maiz", "cachapa", "avena", "granos", "caraota", "frijol", "garbanzo", "lenteja", "azucar", "panela",
         "levadura", "cereal", "fororo", "cornflake", "hojuela", "atun", "sardina", "enlatado",
         "encurtido", "girasol", "trigo", "granola", "sopa", "soya", "afrecho", "huevo", "mortadela",
         "diablito", "pizza", "pasticho", "vainilla", "nutrisoy", "frutos secos",

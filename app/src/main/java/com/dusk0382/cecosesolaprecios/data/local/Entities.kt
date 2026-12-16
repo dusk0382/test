@@ -63,7 +63,6 @@ data class MetaEntity(
 
 object MetaKeys {
     const val REPO_DATE = "repo_fecha_actualizacion"
-    const val REPO_SYNC_AT = "repo_sync_at"
     const val API_VERSION = "api_priceListVersion"
     const val API_SYNC_AT = "api_sync_at"
     const val API_RATE_VED = "api_rate_ved_per_cec"

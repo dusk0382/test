@@ -1,6 +1,7 @@
 package com.dusk0382.cecosesolaprecios
 
 import com.dusk0382.cecosesolaprecios.ui.common.formatBs
+import com.dusk0382.cecosesolaprecios.ui.common.formatearFechaMirror
 import com.dusk0382.cecosesolaprecios.ui.common.formatearFechaIso
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
@@ -56,5 +57,17 @@ class FormatTest {
     @Test
     fun `formatearFechaIso devuelve el texto crudo si no parsea`() {
         assertEquals("sin fecha", formatearFechaIso("sin fecha"))
+    }
+
+    @Test
+    fun `formatearFechaMirror pasa la fecha UTC a formato local`() {
+        val resultado = formatearFechaMirror("2026-12-14 01:34:46")
+        assertTrue(resultado.contains("2026 a las"))
+        assertNotEquals("2026-12-14 01:34:46", resultado)
+    }
+
+    @Test
+    fun `formatearFechaMirror devuelve el texto crudo si no parsea`() {
+        assertEquals("sin fecha", formatearFechaMirror("sin fecha"))
     }
 }
