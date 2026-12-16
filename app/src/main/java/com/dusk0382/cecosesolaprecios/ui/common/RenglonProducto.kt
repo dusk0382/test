@@ -81,7 +81,7 @@ fun RenglonProducto(
                     model = producto.imagenUrl ?: producto.imagenGrandeUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(Espacio.s),
+                    modifier = Modifier.fillMaxSize(),
                 )
                 IconoFavorito(
                     activo = esFavorito,

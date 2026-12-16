@@ -153,7 +153,6 @@ fun DetailScreen(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(Espacio.s)
                         .aspectRatio(1f),
                 )
             }
