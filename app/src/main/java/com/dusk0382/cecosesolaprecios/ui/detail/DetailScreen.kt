@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -36,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
@@ -146,15 +146,15 @@ fun DetailScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 AsyncImage(
-                    model = prod.imagenGrandeUrl ?: prod.imagenUrl,
+                    model = prod.imagenUrl ?: prod.imagenGrandeUrl,
                     // El nombre está abajo como texto. Con descripción en la imagen,
                     // TalkBack lo anuncia dos veces seguidas.
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(min = 220.dp, max = 320.dp)
-                        .padding(Espacio.l),
+                        .padding(Espacio.s)
+                        .aspectRatio(1f),
                 )
             }
 

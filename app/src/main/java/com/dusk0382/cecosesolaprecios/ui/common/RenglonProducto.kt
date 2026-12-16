@@ -78,7 +78,7 @@ fun RenglonProducto(
                     modifier = Modifier.align(Alignment.Center).size(40.dp),
                 )
                 AsyncImage(
-                    model = producto.imagenGrandeUrl ?: producto.imagenUrl,
+                    model = producto.imagenUrl ?: producto.imagenGrandeUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(Espacio.s),
