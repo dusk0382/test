@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 
 /** Stepper de carrito y detalle con iconos vectoriales y pulsación táctil animada. */
 @Composable
@@ -36,9 +37,8 @@ fun Stepper(
     onCantidad: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val motion = MaterialTheme.motionScheme
     Row(
-        modifier = modifier.animateContentSize(animationSpec = motion.fastSpatialSpec<IntSize>()),
+        modifier = modifier.animateContentSize(animationSpec = Movimiento.fastSpatialSpec<IntSize>()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Espacio.s),
     ) {
@@ -80,7 +80,7 @@ private fun BotonPaso(
     val presionado by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(
         targetValue = if (presionado) 0.9f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+        animationSpec = Movimiento.fastSpatialSpec<Float>(),
         label = "stepper-press",
     )
     val modifier = Modifier

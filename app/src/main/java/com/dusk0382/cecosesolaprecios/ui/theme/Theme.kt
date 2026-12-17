@@ -1,9 +1,7 @@
 package com.dusk0382.cecosesolaprecios.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
@@ -153,7 +151,6 @@ val LocalColoresPrecio = staticCompositionLocalOf { ColoresPrecioClaro }
 val PlatoImagen: Color = Color(Paleta.PlatoImagen)
 val TintaSobrePlato: Color = Color(Paleta.TintaSobrePlato)
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CecosesolaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -174,9 +171,8 @@ fun CecosesolaTheme(
     CompositionLocalProvider(
         LocalColoresPrecio provides if (darkTheme) ColoresPrecioOscuro else ColoresPrecioClaro,
     ) {
-        MaterialExpressiveTheme(
+        MaterialTheme(
             colorScheme = if (darkTheme) EsquemaOscuro else EsquemaClaro,
-            motionScheme = MotionScheme.expressive(),
             shapes = Formas,
             typography = Typography,
             content = content,

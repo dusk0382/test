@@ -1,6 +1,5 @@
 package com.dusk0382.cecosesolaprecios.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.nav.Dest
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 
 /** Alto de la barra más respiro; las listas lo reservan al final. */
 val ReservaBarraFlotante = 112.dp
@@ -98,17 +98,17 @@ fun BarraNavegacionFlotante(
                     if (destino == Dest.Carrito) {
                         BadgedBox(
                             badge = {
-                                AnimatedVisibility(
+                                androidx.compose.animation.AnimatedVisibility(
                                     visible = cartCount > 0,
-                                    enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                    enter = fadeIn(Movimiento.fastEffectsSpec()) +
                                         scaleIn(
                                             initialScale = 0.6f,
-                                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                            animationSpec = Movimiento.fastSpatialSpec(),
                                         ),
-                                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                    exit = fadeOut(Movimiento.fastEffectsSpec()) +
                                         scaleOut(
                                             targetScale = 0.6f,
-                                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                            animationSpec = Movimiento.fastSpatialSpec(),
                                         ),
                                 ) {
                                     Badge(
@@ -148,12 +148,11 @@ private fun NavigationItem(
     modifier: Modifier = Modifier,
     icon: @Composable () -> Unit,
 ) {
-    val motion = MaterialTheme.motionScheme
     val interaccion = remember { MutableInteractionSource() }
     val presionado by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(
         targetValue = if (presionado) 0.92f else 1f,
-        animationSpec = motion.fastSpatialSpec<Float>(),
+        animationSpec = Movimiento.fastSpatialSpec<Float>(),
         label = "nav-press",
     )
     val fondo by animateColorAsState(
@@ -162,7 +161,7 @@ private fun NavigationItem(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        animationSpec = motion.defaultEffectsSpec<Color>(),
+        animationSpec = Movimiento.defaultEffectsSpec<Color>(),
         label = "nav-fondo",
     )
     val tinta by animateColorAsState(
@@ -171,7 +170,7 @@ private fun NavigationItem(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = motion.defaultEffectsSpec<Color>(),
+        animationSpec = Movimiento.defaultEffectsSpec<Color>(),
         label = "nav-tinta",
     )
     val tintaEtiqueta by animateColorAsState(
@@ -180,7 +179,7 @@ private fun NavigationItem(
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         },
-        animationSpec = motion.defaultEffectsSpec<Color>(),
+        animationSpec = Movimiento.defaultEffectsSpec<Color>(),
         label = "nav-etiqueta",
     )
     val indicacion = LocalIndication.current
@@ -238,7 +237,7 @@ private fun EscanerItem(
     val presionado by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(
         targetValue = if (presionado) 0.9f else 1f,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+        animationSpec = Movimiento.fastSpatialSpec<Float>(),
         label = "escaner-press",
     )
     Box(modifier) {

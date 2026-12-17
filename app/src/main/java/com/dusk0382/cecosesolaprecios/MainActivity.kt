@@ -58,6 +58,7 @@ import com.dusk0382.cecosesolaprecios.ui.settings.DatosScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.PreciosSettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.SettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.theme.CecosesolaTheme
+import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -110,7 +111,6 @@ class MainActivity : ComponentActivity() {
  */
 private fun AppNav(mainVm: MainViewModel) {
     val navController = rememberNavController()
-    val motion = MaterialTheme.motionScheme
     val destinos = remember { listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito) }
     val rutasBarra = remember(destinos) { destinos.map { it.route }.toSet() }
     val backStack by navController.currentBackStackEntryAsState()
@@ -147,10 +147,10 @@ private fun AppNav(mainVm: MainViewModel) {
                 navController = navController,
                 startDestination = Dest.Catalogo.route,
                 // Fade entre destinos: continuidad sin desplazar la grilla (caro en gama baja).
-                enterTransition = { fadeIn(animationSpec = motion.defaultEffectsSpec()) },
-                exitTransition = { fadeOut(animationSpec = motion.fastEffectsSpec()) },
-                popEnterTransition = { fadeIn(animationSpec = motion.defaultEffectsSpec()) },
-                popExitTransition = { fadeOut(animationSpec = motion.fastEffectsSpec()) },
+                enterTransition = { fadeIn(animationSpec = Movimiento.defaultEffectsSpec()) },
+                exitTransition = { fadeOut(animationSpec = Movimiento.fastEffectsSpec()) },
+                popEnterTransition = { fadeIn(animationSpec = Movimiento.defaultEffectsSpec()) },
+                popExitTransition = { fadeOut(animationSpec = Movimiento.fastEffectsSpec()) },
             ) {
                 composable(Dest.Catalogo.route) {
                     CatalogScreen(
@@ -227,10 +227,10 @@ private fun AppNav(mainVm: MainViewModel) {
             // Overlay real: la barra flota sobre el contenido sin reservar franja en Scaffold.
             AnimatedVisibility(
                 visible = barraVisible,
-                enter = fadeIn(animationSpec = motion.fastEffectsSpec()) +
-                    slideInVertically(animationSpec = motion.defaultSpatialSpec()) { it },
-                exit = fadeOut(animationSpec = motion.fastEffectsSpec()) +
-                    slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it },
+                enter = fadeIn(animationSpec = Movimiento.fastEffectsSpec()) +
+                    slideInVertically(animationSpec = Movimiento.defaultSpatialSpec()) { it },
+                exit = fadeOut(animationSpec = Movimiento.fastEffectsSpec()) +
+                    slideOutVertically(animationSpec = Movimiento.fastSpatialSpec()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 BarraNavegacionFlotante(
