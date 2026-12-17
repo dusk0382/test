@@ -1,6 +1,5 @@
 package com.dusk0382.cecosesolaprecios.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -71,7 +70,7 @@ fun BarraNavegacionFlotante(
                     if (destino == Dest.Carrito) {
                         BadgedBox(
                             badge = {
-                                AnimatedVisibility(
+                                androidx.compose.animation.AnimatedVisibility(
                                     visible = cartCount > 0,
                                     enter = fadeIn(tween(150)),
                                     exit = fadeOut(tween(150)),
