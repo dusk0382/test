@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -47,15 +47,12 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -69,8 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -83,6 +78,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dusk0382.cecosesolaprecios.R
@@ -92,9 +88,7 @@ import com.dusk0382.cecosesolaprecios.domain.etiquetaVisible
 import com.dusk0382.cecosesolaprecios.ui.common.RenglonProducto
 import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
-import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 import kotlinx.coroutines.flow.StateFlow
-import kotlin.math.roundToInt
 
 /** Catálogo: buscador, filtros con badge y ajustes en la cabecera. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -104,13 +98,7 @@ fun CatalogScreen(
     onOpenDetail: (Long) -> Unit,
     onSettings: () -> Unit = {},
 ) {
-    val densidad = LocalDensity.current
-    val alturaExpandida = with(densidad) { AlturaCabeceraExpandida.toPx() }
-    val alturaColapsada = with(densidad) { AlturaCabeceraColapsada.toPx() }
-    val topBarState = rememberTopAppBarState(
-        initialHeightOffsetLimit = -(alturaExpandida - alturaColapsada),
-    )
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(topBarState)
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val resultados by vm.resultados.collectAsStateWithLifecycle()
     val productos = resultados.productos
     val clasesSel by vm.clasesSel.collectAsStateWithLifecycle()
@@ -203,13 +191,59 @@ fun CatalogScreen(
 
     Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         Column(Modifier.fillMaxSize()) {
-            CabeceraCatalogo(
-                estado = topBarState,
-                alturaExpandida = alturaExpandida,
-                alturaColapsada = alturaColapsada,
-                filtrosActivos = clasesSel.size,
-                onFiltros = { filtrosAbiertos = true },
-                onAjustes = onSettings,
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "Cecosesola",
+                        style = MaterialTheme.typography.titleLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
+                actions = {
+                    IconButton(onClick = { filtrosAbiertos = true }) {
+                        BadgedBox(
+                            badge = {
+                                androidx.compose.animation.AnimatedVisibility(
+                                    visible = clasesSel.isNotEmpty(),
+                                    enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                        scaleIn(
+                                            initialScale = 0.6f,
+                                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        ),
+                                    exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                                        scaleOut(
+                                            targetScale = 0.6f,
+                                            animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                                        ),
+                                ) {
+                                    Badge(containerColor = MaterialTheme.colorScheme.secondary) {
+                                        Text("${clasesSel.size}")
+                                    }
+                                }
+                            },
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_filter),
+                                contentDescription = "Filtros",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    IconButton(onSettings) {
+                        Icon(
+                            painterResource(R.drawable.ic_settings),
+                            contentDescription = "Ajustes",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
+                scrollBehavior = scrollBehavior,
             )
 
             // — Buscador: icono de búsqueda, texto, limpiar —
@@ -255,7 +289,7 @@ fun CatalogScreen(
                 } else {
                     Crossfade(
                         targetState = productos.isEmpty(),
-                        animationSpec = Movimiento.fastEffectsSpec(),
+                        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
                         label = "catalogo-estado",
                         modifier = Modifier.fillMaxSize(),
                     ) { vacio ->
@@ -349,89 +383,6 @@ fun CatalogScreen(
 private fun etiquetaClase(nombre: String): String =
     runCatching { Rubro.valueOf(nombre).etiquetaVisible() }.getOrDefault(nombre)
 
-private val AlturaCabeceraExpandida = 112.dp
-private val AlturaCabeceraColapsada = 64.dp
-
-@Composable
-private fun CabeceraCatalogo(
-    estado: TopAppBarState,
-    alturaExpandida: Float,
-    alturaColapsada: Float,
-    filtrosActivos: Int,
-    onFiltros: () -> Unit,
-    onAjustes: () -> Unit,
-) {
-    Surface(
-        color = MaterialTheme.colorScheme.background,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val altura = (alturaExpandida + estado.heightOffset)
-                        .coerceIn(alturaColapsada, alturaExpandida)
-                        .roundToInt()
-                    val placeable = measurable.measure(
-                        constraints.copy(
-                            minWidth = constraints.maxWidth,
-                            maxWidth = constraints.maxWidth,
-                            minHeight = altura,
-                            maxHeight = altura,
-                        ),
-                    )
-                    layout(placeable.width, altura) { placeable.place(0, 0) }
-                },
-        ) {
-            Text(
-                "Precios",
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = Espacio.l, bottom = Espacio.m),
-            )
-            Row(Modifier.align(Alignment.TopEnd)) {
-                IconButton(onClick = onFiltros) {
-                    BadgedBox(
-                        badge = {
-                            androidx.compose.animation.AnimatedVisibility(
-                                visible = filtrosActivos > 0,
-                                enter = fadeIn(animationSpec = Movimiento.fastEffectsSpec()) +
-                                    scaleIn(
-                                        initialScale = 0.6f,
-                                        animationSpec = Movimiento.fastSpatialSpec(),
-                                    ),
-                                exit = fadeOut(animationSpec = Movimiento.fastEffectsSpec()) +
-                                    scaleOut(
-                                        targetScale = 0.6f,
-                                        animationSpec = Movimiento.fastSpatialSpec(),
-                                    ),
-                            ) {
-                                Badge(containerColor = MaterialTheme.colorScheme.secondary) {
-                                    Text("$filtrosActivos")
-                                }
-                            }
-                        },
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_filter),
-                            contentDescription = "Filtros",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                IconButton(onAjustes) {
-                    Icon(
-                        painterResource(R.drawable.ic_settings),
-                        contentDescription = "Ajustes",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
  * Buscador: placeholder y campo comparten layout/padding vía `decorationBox`
  * (la sobrecarga String de BasicTextField no tiene `placeholder`). ImeAction.Search
@@ -496,15 +447,15 @@ private fun CampoBusqueda(
         )
         AnimatedVisibility(
             visible = hayTexto,
-            enter = fadeIn(animationSpec = Movimiento.fastEffectsSpec()) +
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
                 scaleIn(
                     initialScale = 0.8f,
-                    animationSpec = Movimiento.fastSpatialSpec(),
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 ),
-            exit = fadeOut(animationSpec = Movimiento.fastEffectsSpec()) +
+            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
                 scaleOut(
                     targetScale = 0.8f,
-                    animationSpec = Movimiento.fastSpatialSpec(),
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
                 ),
         ) {
             IconButton(onClick = { onChange("") }) {
@@ -582,12 +533,10 @@ private fun HojaFiltros(
                 .filter { clase -> conteoClases.none { it.clase == clase } }
                 .map { ClaseConteo(clase = it, total = 0) }
         ).sortedByDescending { it.total }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = sheetState) {
+    ModalBottomSheet(onDismissRequest = onCerrar) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.l)
                 .padding(top = Espacio.s, bottom = Espacio.xxl),
@@ -597,7 +546,7 @@ private fun HojaFiltros(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Filtros", style = MaterialTheme.typography.headlineSmall)
+                    Text("Filtros", style = MaterialTheme.typography.titleLarge)
                     Text(
                         if (conteoResultados == 1) "1 producto" else "$conteoResultados productos",
                         style = MaterialTheme.typography.bodyMedium,
@@ -658,7 +607,7 @@ private fun FilaFiltro(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        animationSpec = Movimiento.defaultEffectsSpec<Color>(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
         label = "filtro-fondo",
     )
     val tinta by animateColorAsState(
@@ -667,7 +616,7 @@ private fun FilaFiltro(
         } else {
             MaterialTheme.colorScheme.onSurface
         },
-        animationSpec = Movimiento.defaultEffectsSpec<Color>(),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec<Color>(),
         label = "filtro-tinta",
     )
     Row(

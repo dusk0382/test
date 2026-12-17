@@ -1,17 +1,14 @@
 [versions]
-agp = "8.13.2"
-kotlin = "2.2.21"
-ksp = "2.2.21-2.0.5"
-# 2025.11.01 a propósito: mapea Compose 1.9.5, la última línea que NO exige
-# AGP 9.1 (AAR metadata check). 2025.12.01 trae Compose 1.12 y requiere AGP 9.1.
-composeBom = "2025.11.01"
-hilt = "2.56.2"
-# 1.2.0 a propósito: hilt-navigation-compose 1.3+ exige AGP 9.1 (AAR metadata
-# check). Con AGP 8.13.x hay que quedarse en la línea 1.2.
+agp = "9.5.3"
+kotlin = "2.5.0"
+ksp = "2.3.16"
+composeBom = "2026.12.00"
+material3 = "1.5.0"
+hilt = "2.61"
 hiltNavigationCompose = "1.2.0"
 hiltWork = "1.2.0"
-room = "2.7.2"
-navigation = "2.9.8"
+room = "2.8.5"
+navigation = "2.10.2"
 activityCompose = "1.10.1"
 lifecycle = "2.9.4"
 coreKtx = "1.16.0"
@@ -38,7 +35,7 @@ androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
-androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }
+androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
 # material3 NO depende de esto: sin esta línea no resuelven Icons.Filled/Outlined.
 # Es el set chico (~40 iconos, 5 temas); NO usar material-icons-extended (~10MB).
 androidx-compose-material-icons-core = { group = "androidx.compose.material", name = "material-icons-core" }
@@ -75,7 +72,6 @@ junit = { group = "junit", name = "junit", version = "4.13.2" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="108" height="108" viewBox="0 0 108 108">
+  <!-- Cecosesola Precios — icono M3 Expressive: etiqueta de precio con C y sombra profunda -->
+  <rect width="108" height="108" rx="24" fill="#FD4902"/>
+  <g transform="translate(54 54) rotate(-12) scale(0.86) translate(-54 -54)">
+    <g transform="translate(3 4)">
+      <path fill="#C93600" fill-rule="evenodd" d="M34,31 H62 Q67,31 71,34 L88,48 Q92,52 92,54 Q92,56 88,60 L71,74 Q67,77 62,77 H34 Q20,77 20,63 V45 Q20,31 34,31 Z M33,48.5 A5.5,5.5 0 1 0 33,59.5 A5.5,5.5 0 1 0 33,48.5 Z"/>
+    </g>
+    <path fill="#FFF8F5" fill-rule="evenodd" d="M34,31 H62 Q67,31 71,34 L88,48 Q92,52 92,54 Q92,56 88,60 L71,74 Q67,77 62,77 H34 Q20,77 20,63 V45 Q20,31 34,31 Z M33,48.5 A5.5,5.5 0 1 0 33,59.5 A5.5,5.5 0 1 0 33,48.5 Z"/>
+    <path fill="#2A1200" d="M69.9,43.3 A16,16 0 1 0 69.9,64.7 L64.3,59.7 A8.5,8.5 0 1 1 64.3,48.3 Z"/>
+  </g>
+</svg>

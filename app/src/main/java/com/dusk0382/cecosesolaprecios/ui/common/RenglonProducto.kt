@@ -46,7 +46,6 @@ import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.data.local.ProductEntity
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
-import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
 import com.dusk0382.cecosesolaprecios.ui.theme.TintaSobrePlato
@@ -170,13 +169,14 @@ private fun ControlCarrito(
     onCantidad: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = MaterialTheme.motionScheme
     AnimatedContent(
         targetState = cantidad > 0,
         transitionSpec = {
-            (fadeIn(Movimiento.defaultEffectsSpec()) +
-                scaleIn(initialScale = 0.94f, animationSpec = Movimiento.defaultSpatialSpec())) togetherWith
-                (fadeOut(Movimiento.fastEffectsSpec()) +
-                    scaleOut(targetScale = 0.94f, animationSpec = Movimiento.fastSpatialSpec()))
+            (fadeIn(motion.defaultEffectsSpec()) +
+                scaleIn(initialScale = 0.94f, animationSpec = motion.defaultSpatialSpec())) togetherWith
+                (fadeOut(motion.fastEffectsSpec()) +
+                    scaleOut(targetScale = 0.94f, animationSpec = motion.fastSpatialSpec()))
         },
         label = "control-carrito",
         contentAlignment = Alignment.Center,

@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
-import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 
 /** Botón de agregar al carrito, ancho completo, compartido entre tarjeta y detalle. */
 @Composable
@@ -38,7 +37,7 @@ fun BotonAgregar(
     val presionado by interaccion.collectIsPressedAsState()
     val escala by animateFloatAsState(
         targetValue = if (presionado) 0.96f else 1f,
-        animationSpec = Movimiento.fastSpatialSpec<Float>(),
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
         label = "agregar-press",
     )
     Button(

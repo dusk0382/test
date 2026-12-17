@@ -7,7 +7,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -58,9 +62,15 @@ import com.dusk0382.cecosesolaprecios.ui.settings.DatosScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.PreciosSettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.SettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.theme.CecosesolaTheme
-import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
+
+private fun indiceDestino(ruta: String?): Int = when (ruta) {
+    Dest.Catalogo.route -> 0
+    Dest.Favoritos.route -> 1
+    Dest.Carrito.route -> 2
+    else -> -1
+}
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -111,6 +121,7 @@ class MainActivity : ComponentActivity() {
  */
 private fun AppNav(mainVm: MainViewModel) {
     val navController = rememberNavController()
+    val motion = MaterialTheme.motionScheme
     val destinos = remember { listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito) }
     val rutasBarra = remember(destinos) { destinos.map { it.route }.toSet() }
     val backStack by navController.currentBackStackEntryAsState()
@@ -146,11 +157,79 @@ private fun AppNav(mainVm: MainViewModel) {
             NavHost(
                 navController = navController,
                 startDestination = Dest.Catalogo.route,
-                // Fade entre destinos: continuidad sin desplazar la grilla (caro en gama baja).
-                enterTransition = { fadeIn(animationSpec = Movimiento.defaultEffectsSpec()) },
-                exitTransition = { fadeOut(animationSpec = Movimiento.fastEffectsSpec()) },
-                popEnterTransition = { fadeIn(animationSpec = Movimiento.defaultEffectsSpec()) },
-                popExitTransition = { fadeOut(animationSpec = Movimiento.fastEffectsSpec()) },
+                enterTransition = {
+                    val origen = indiceDestino(initialState.destination.route)
+                    val destino = indiceDestino(targetState.destination.route)
+                    when {
+                        origen >= 0 && destino >= 0 -> {
+                            val avanza = destino > origen
+                            slideInHorizontally(
+                                animationSpec = motion.defaultSpatialSpec(),
+                                initialOffsetX = { ancho -> if (avanza) ancho / 4 else -ancho / 4 },
+                            ) + fadeIn(animationSpec = motion.defaultEffectsSpec())
+                        }
+                        targetState.destination.route == Routes.ESCANER ->
+                            scaleIn(
+                                initialScale = 0.86f,
+                                animationSpec = motion.defaultSpatialSpec(),
+                            ) + fadeIn(animationSpec = motion.defaultEffectsSpec())
+                        else -> slideInHorizontally(
+                            animationSpec = motion.defaultSpatialSpec(),
+                            initialOffsetX = { ancho -> ancho / 3 },
+                        ) + fadeIn(animationSpec = motion.defaultEffectsSpec())
+                    }
+                },
+                exitTransition = {
+                    val origen = indiceDestino(initialState.destination.route)
+                    val destino = indiceDestino(targetState.destination.route)
+                    when {
+                        origen >= 0 && destino >= 0 -> {
+                            val avanza = destino > origen
+                            slideOutHorizontally(
+                                animationSpec = motion.fastSpatialSpec(),
+                                targetOffsetX = { ancho -> if (avanza) -ancho / 6 else ancho / 6 },
+                            ) + fadeOut(animationSpec = motion.fastEffectsSpec())
+                        }
+                        initialState.destination.route == Routes.ESCANER ->
+                            scaleOut(
+                                targetScale = 0.9f,
+                                animationSpec = motion.fastSpatialSpec(),
+                            ) + fadeOut(animationSpec = motion.fastEffectsSpec())
+                        else -> slideOutHorizontally(
+                            animationSpec = motion.fastSpatialSpec(),
+                            targetOffsetX = { ancho -> -ancho / 5 },
+                        ) + fadeOut(animationSpec = motion.fastEffectsSpec())
+                    }
+                },
+                popEnterTransition = {
+                    val origen = indiceDestino(initialState.destination.route)
+                    val destino = indiceDestino(targetState.destination.route)
+                    if (origen >= 0 && destino >= 0) {
+                        val avanza = destino > origen
+                        slideInHorizontally(
+                            animationSpec = motion.defaultSpatialSpec(),
+                            initialOffsetX = { ancho -> if (avanza) ancho / 4 else -ancho / 4 },
+                        ) + fadeIn(animationSpec = motion.defaultEffectsSpec())
+                    } else {
+                        slideInHorizontally(
+                            animationSpec = motion.defaultSpatialSpec(),
+                            initialOffsetX = { ancho -> -ancho / 3 },
+                        ) + fadeIn(animationSpec = motion.defaultEffectsSpec())
+                    }
+                },
+                popExitTransition = {
+                    if (initialState.destination.route == Routes.ESCANER) {
+                        scaleOut(
+                            targetScale = 0.9f,
+                            animationSpec = motion.fastSpatialSpec(),
+                        ) + fadeOut(animationSpec = motion.fastEffectsSpec())
+                    } else {
+                        slideOutHorizontally(
+                            animationSpec = motion.fastSpatialSpec(),
+                            targetOffsetX = { ancho -> ancho / 3 },
+                        ) + fadeOut(animationSpec = motion.fastEffectsSpec())
+                    }
+                },
             ) {
                 composable(Dest.Catalogo.route) {
                     CatalogScreen(
@@ -227,10 +306,10 @@ private fun AppNav(mainVm: MainViewModel) {
             // Overlay real: la barra flota sobre el contenido sin reservar franja en Scaffold.
             AnimatedVisibility(
                 visible = barraVisible,
-                enter = fadeIn(animationSpec = Movimiento.fastEffectsSpec()) +
-                    slideInVertically(animationSpec = Movimiento.defaultSpatialSpec()) { it },
-                exit = fadeOut(animationSpec = Movimiento.fastEffectsSpec()) +
-                    slideOutVertically(animationSpec = Movimiento.fastSpatialSpec()) { it },
+                enter = fadeIn(animationSpec = motion.fastEffectsSpec()) +
+                    slideInVertically(animationSpec = motion.defaultSpatialSpec()) { it },
+                exit = fadeOut(animationSpec = motion.fastEffectsSpec()) +
+                    slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 BarraNavegacionFlotante(

@@ -55,7 +55,6 @@ import com.dusk0382.cecosesolaprecios.ui.common.Stepper
 import com.dusk0382.cecosesolaprecios.ui.common.formatearFechaIso
 import com.dusk0382.cecosesolaprecios.ui.common.preciosVisibles
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
-import com.dusk0382.cecosesolaprecios.ui.theme.Movimiento
 import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
@@ -70,6 +69,7 @@ fun DetailScreen(
     val p = (estado as? EstadoDetalle.Listo)?.producto
     val fav by vm.esFavorito.collectAsStateWithLifecycle()
     val qty by vm.cantidadEnCarrito.collectAsStateWithLifecycle()
+    val motion = MaterialTheme.motionScheme
 
     Scaffold(
         // MainActivity ya aplicó los insets; sin esto el status bar se suma dos veces.
@@ -182,15 +182,15 @@ fun DetailScreen(
             AnimatedContent(
                 targetState = qty > 0,
                 transitionSpec = {
-                    (fadeIn(animationSpec = Movimiento.defaultEffectsSpec()) +
+                    (fadeIn(animationSpec = motion.defaultEffectsSpec()) +
                         scaleIn(
                             initialScale = 0.94f,
-                            animationSpec = Movimiento.defaultSpatialSpec(),
+                            animationSpec = motion.defaultSpatialSpec(),
                         )) togetherWith
-                        (fadeOut(animationSpec = Movimiento.fastEffectsSpec()) +
+                        (fadeOut(animationSpec = motion.fastEffectsSpec()) +
                             scaleOut(
                                 targetScale = 0.94f,
-                                animationSpec = Movimiento.fastSpatialSpec(),
+                                animationSpec = motion.fastSpatialSpec(),
                             ))
                 },
                 label = "detalle-accion",
