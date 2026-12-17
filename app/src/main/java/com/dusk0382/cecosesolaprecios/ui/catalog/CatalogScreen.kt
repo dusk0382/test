@@ -87,7 +87,6 @@ import kotlinx.coroutines.flow.StateFlow
 fun CatalogScreen(
     vm: CatalogViewModel,
     onOpenDetail: (Long) -> Unit,
-    onScan: () -> Unit = {},
     onSettings: () -> Unit = {},
 ) {
     val resultados by vm.resultados.collectAsStateWithLifecycle()
@@ -222,13 +221,6 @@ fun CatalogScreen(
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onScan) {
-                    Icon(
-                        painterResource(R.drawable.ic_qr_scanner),
-                        contentDescription = "Escanear código de barras",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 IconButton(onClick = { filtrosAbiertos = true }) {
                     BadgedBox(
                         badge = {

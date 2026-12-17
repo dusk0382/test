@@ -2,67 +2,51 @@ package com.dusk0382.cecosesolaprecios.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import com.dusk0382.cecosesolaprecios.R
 
 /**
- * Rampa reducida y explícita (DESIGN.md §5). Usa la fuente del sistema: empaquetar
- * una fuente cuesta ~200 KB y trabajo de carga que en un Helio G25 no se paga.
- *
- * Nota medida en CI: los estilos **Emphasized** de M3 Expressive (`titleLargeEmphasized`
- * y compañía) son **internal** en material3 1.4.0, igual que `MotionScheme`. Se ven en
- * el bytecode con javap, pero el compilador de Kotlin los rechaza. Hasta que se pueda
- * subir a una línea de Compose que exige AGP 9, la «expresividad» de la tipografía se
- * hace con escala, peso y tracking propios: la rampa es corta (no se usa display *),
- * la jerarquía es tamaño + peso, y en pantalla no aparecen más de tres tamaños.
+ * Google Sans Flex en cuatro pesos estáticos. Empaquetar los TTF instanciados
+ * (272 KB en total) evita cargar la variable completa de 1.3 MB en un Helio G25.
+ * La escala conserva los tamaños M3 y usa tamaño + peso para la jerarquía.
  */
+private val GoogleSansFlex = FontFamily(
+    Font(R.font.google_sans_flex_regular, FontWeight.Normal),
+    Font(R.font.google_sans_flex_medium, FontWeight.Medium),
+    Font(R.font.google_sans_flex_semibold, FontWeight.SemiBold),
+    Font(R.font.google_sans_flex_bold, FontWeight.Bold),
+)
+
+private fun gsf(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight,
+) = TextStyle(
+    fontFamily = GoogleSansFlex,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    fontWeight = weight,
+)
+
 val Typography = Typography(
-    headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-    ),
-    headlineSmall = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 25.sp,
-        lineHeight = 31.sp,
-    ),
-    titleLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-    ),
-    titleMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-    ),
-    // Etiquetas de sección: sentence case, nunca MAYÚSCULAS decorativas.
-    titleSmall = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 14.sp,
-        lineHeight = 20.sp,
-    ),
-    labelMedium = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-    ),
-    labelSmall = TextStyle(
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-    ),
+    displayLarge = gsf(57, 64, FontWeight.Bold),
+    displayMedium = gsf(45, 52, FontWeight.Bold),
+    displaySmall = gsf(36, 44, FontWeight.Bold),
+    headlineLarge = gsf(32, 40, FontWeight.Bold),
+    headlineMedium = gsf(30, 36, FontWeight.Bold),
+    headlineSmall = gsf(25, 31, FontWeight.Bold),
+    titleLarge = gsf(22, 28, FontWeight.Bold),
+    titleMedium = gsf(16, 22, FontWeight.SemiBold),
+    titleSmall = gsf(14, 20, FontWeight.SemiBold),
+    bodyLarge = gsf(16, 24, FontWeight.Normal),
+    bodyMedium = gsf(14, 20, FontWeight.Normal),
+    bodySmall = gsf(12, 16, FontWeight.Normal),
+    labelLarge = gsf(14, 20, FontWeight.SemiBold),
+    labelMedium = gsf(12, 16, FontWeight.Medium),
+    labelSmall = gsf(11, 16, FontWeight.Medium),
 )
 
 /**

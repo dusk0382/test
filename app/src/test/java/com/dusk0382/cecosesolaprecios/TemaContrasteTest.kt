@@ -36,9 +36,10 @@ class TemaContrasteTest {
         // Texto sobre superficies
         verificar("onSurface sobre surface", Paleta.SobreSuperficieClaro, Paleta.SuperficieClaro, AA_TEXTO)
         verificar("onSurfaceVariant sobre surface", Paleta.SobreSuperficieVarianteClaro, Paleta.SuperficieClaro, AA_TEXTO)
-        verificar("onSurface sobre surfaceContainerHigh", Paleta.SobreSuperficieClaro, Paleta.SuperficieAltaClaro, AA_TEXTO)
-        verificar("onSurfaceVariant sobre surfaceContainerHigh", Paleta.SobreSuperficieVarianteClaro, Paleta.SuperficieAltaClaro, AA_TEXTO)
+        verificar("onSurface sobre surfaceContainerHigh", Paleta.SobreSuperficieClaro, Paleta.SuperficieMediaClaro, AA_TEXTO)
+        verificar("onSurfaceVariant sobre surfaceContainerHigh", Paleta.SobreSuperficieVarianteClaro, Paleta.SuperficieMediaClaro, AA_TEXTO)
         verificar("onSurface sobre surfaceContainerHighest", Paleta.SobreSuperficieClaro, Paleta.SuperficieMaximaClaro, AA_TEXTO)
+        verificar("onSurfaceVariant sobre surfaceContainerHighest", Paleta.SobreSuperficieVarianteClaro, Paleta.SuperficieMaximaClaro, AA_TEXTO)
 
         // Acción primaria: relleno naranja con tinta oscura, NO blanco
         verificar("onPrimary sobre primary (botón)", Paleta.TintaSobreMarca, Paleta.NaranjaMarca, AA_TEXTO)
@@ -53,6 +54,9 @@ class TemaContrasteTest {
         // Secundario/terciario definidos (antes caían al violeta por defecto)
         verificar("onSecondary sobre secondary", Paleta.SobreSecundarioClaro, Paleta.SecundarioClaro, AA_TEXTO)
         verificar("onSecondaryContainer sobre secondaryContainer", Paleta.SobreSecundarioContenedorClaro, Paleta.SecundarioContenedorClaro, AA_TEXTO)
+        verificar("onTertiary sobre tertiary", Paleta.SobreTerciarioClaro, Paleta.TerciarioClaro, AA_TEXTO)
+        verificar("onTertiaryContainer sobre tertiaryContainer", Paleta.SobreTerciarioContenedorClaro, Paleta.TerciarioContenedorClaro, AA_TEXTO)
+        verificar("onError sobre error", Paleta.SobreErrorClaro, Paleta.ErrorClaro, AA_TEXTO)
         verificar("onErrorContainer sobre errorContainer", Paleta.SobreErrorContenedorClaro, Paleta.ErrorContenedorClaro, AA_TEXTO)
 
         // Bordes e interfaz: 3:1
@@ -63,11 +67,12 @@ class TemaContrasteTest {
     fun `tema oscuro cumple AA en los pares que usa la app`() {
         verificar("onSurface sobre surface", Paleta.SobreSuperficieOscuro, Paleta.SuperficieOscura, AA_TEXTO)
         verificar("onSurfaceVariant sobre surface", Paleta.SobreSuperficieVarianteOscuro, Paleta.SuperficieOscura, AA_TEXTO)
-        verificar("onSurface sobre surfaceContainerHigh", Paleta.SobreSuperficieOscuro, Paleta.SuperficieAltaOscura, AA_TEXTO)
-        verificar("onSurfaceVariant sobre surfaceContainerHigh", Paleta.SobreSuperficieVarianteOscuro, Paleta.SuperficieAltaOscura, AA_TEXTO)
+        verificar("onSurface sobre surfaceContainerHigh", Paleta.SobreSuperficieOscuro, Paleta.SuperficieMediaOscura, AA_TEXTO)
+        verificar("onSurfaceVariant sobre surfaceContainerHigh", Paleta.SobreSuperficieVarianteOscuro, Paleta.SuperficieMediaOscura, AA_TEXTO)
         verificar("onSurface sobre surfaceContainerHighest", Paleta.SobreSuperficieOscuro, Paleta.SuperficieMaximaOscura, AA_TEXTO)
+        verificar("onSurfaceVariant sobre surfaceContainerHighest", Paleta.SobreSuperficieVarianteOscuro, Paleta.SuperficieMaximaOscura, AA_TEXTO)
 
-        verificar("onPrimary sobre primary (botón)", Paleta.TintaSobreMarca, Paleta.AcentoPrecioOscuro, AA_TEXTO)
+        verificar("onPrimary sobre primary (botón)", Paleta.TintaSobreMarca, Paleta.NaranjaOscuro, AA_TEXTO)
         verificar("onPrimaryContainer sobre primaryContainer", Paleta.SobreMarcaContenedorOscuro, Paleta.MarcaContenedorOscuro, AA_TEXTO)
 
         verificar("acento de precio sobre surface", Paleta.AcentoPrecioOscuro, Paleta.SuperficieOscura, AA_TEXTO)
@@ -77,6 +82,9 @@ class TemaContrasteTest {
 
         verificar("onSecondary sobre secondary", Paleta.SobreSecundarioOscuro, Paleta.SecundarioOscuro, AA_TEXTO)
         verificar("onSecondaryContainer sobre secondaryContainer", Paleta.SobreSecundarioContenedorOscuro, Paleta.SecundarioContenedorOscuro, AA_TEXTO)
+        verificar("onTertiary sobre tertiary", Paleta.SobreTerciarioOscuro, Paleta.TerciarioOscuro, AA_TEXTO)
+        verificar("onTertiaryContainer sobre tertiaryContainer", Paleta.SobreTerciarioContenedorOscuro, Paleta.TerciarioContenedorOscuro, AA_TEXTO)
+        verificar("onError sobre error", Paleta.SobreErrorOscuro, Paleta.ErrorOscuro, AA_TEXTO)
         verificar("onErrorContainer sobre errorContainer", Paleta.SobreErrorContenedorOscuro, Paleta.ErrorContenedorOscuro, AA_TEXTO)
 
         verificar("outline sobre surface (borde)", Paleta.ContornoOscuro, Paleta.SuperficieOscura, AA_GRANDE)
@@ -181,11 +189,15 @@ class TemaContrasteTest {
         )
         assertTrue(
             "surfaceContainerHigh debe diferenciarse de surface en oscuro",
-            Paleta.SuperficieAltaOscura != Paleta.SuperficieOscura,
+            Paleta.SuperficieMediaOscura != Paleta.SuperficieOscura,
         )
         assertTrue(
             "surfaceContainerHighest debe diferenciarse de surfaceContainerHigh en oscuro",
-            Paleta.SuperficieMaximaOscura != Paleta.SuperficieAltaOscura,
+            Paleta.SuperficieMaximaOscura != Paleta.SuperficieMediaOscura,
+        )
+        assertTrue(
+            "surfaceContainer al oscuro debe diferenciarse del fondo",
+            Paleta.SuperficieAltaOscura != Paleta.SuperficieOscura,
         )
     }
 }

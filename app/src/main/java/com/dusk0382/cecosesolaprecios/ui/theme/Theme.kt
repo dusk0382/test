@@ -14,11 +14,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
 /**
- * Esquemas **completos**. Esto no es relleno: la versión anterior definía sólo
- * nueve roles, así que todo lo demás (`secondary`, `tertiary`, `secondaryContainer`,
- * `surfaceContainerHighest`, `outline`…) caía al baseline lila/violeta de Material3.
- * Ése fue el origen del buscador rosado: el color por defecto del generador, no una
- * decisión. Aquí cada rol que puede aparecer en pantalla está definido y medido.
+ * Esquemas completos con pares de rol. El modo oscuro usa un neutro profundo
+ * con pasos claros de contenedor, naranja vivo como primario y verde como
+ * terciario para el escáner y las selecciones.
  */
 private val EsquemaClaro = lightColorScheme(
     primary = Color(Paleta.NaranjaMarca),
@@ -41,21 +39,43 @@ private val EsquemaClaro = lightColorScheme(
     onSurface = Color(Paleta.SobreSuperficieClaro),
     surfaceVariant = Color(Paleta.SuperficieVarianteClaro),
     onSurfaceVariant = Color(Paleta.SobreSuperficieVarianteClaro),
+    surfaceTint = Color(Paleta.NaranjaMarca),
+    surfaceBright = Color(Paleta.SuperficieClaro),
+    surfaceDim = Color(Paleta.SuperficieMaximaClaro),
+    surfaceContainerLowest = Color(Paleta.SuperficieBajaClaro),
     surfaceContainerLow = Color(Paleta.SuperficieClaro),
     surfaceContainer = Color(Paleta.SuperficieAltaClaro),
-    surfaceContainerHigh = Color(Paleta.SuperficieAltaClaro),
+    surfaceContainerHigh = Color(Paleta.SuperficieMediaClaro),
     surfaceContainerHighest = Color(Paleta.SuperficieMaximaClaro),
     outline = Color(Paleta.ContornoClaro),
     outlineVariant = Color(Paleta.ContornoVarianteClaro),
     scrim = Color(Paleta.Scrim),
 
+    inverseSurface = Color(Paleta.InversaSuperficieClara),
+    inverseOnSurface = Color(Paleta.InversaSobreSuperficieClara),
+    inversePrimary = Color(Paleta.InversaPrimaryClara),
+
+    primaryFixed = Color(Paleta.FijoPrimary),
+    primaryFixedDim = Color(Paleta.FijoPrimaryDim),
+    onPrimaryFixed = Color(Paleta.SobreFijoPrimary),
+    onPrimaryFixedVariant = Color(Paleta.SobreFijoPrimaryVariante),
+    secondaryFixed = Color(Paleta.FijoSecondary),
+    secondaryFixedDim = Color(Paleta.FijoSecondaryDim),
+    onSecondaryFixed = Color(Paleta.SobreFijoSecondary),
+    onSecondaryFixedVariant = Color(Paleta.SobreFijoSecondaryVariante),
+    tertiaryFixed = Color(Paleta.FijoTertiary),
+    tertiaryFixedDim = Color(Paleta.FijoTertiaryDim),
+    onTertiaryFixed = Color(Paleta.SobreFijoTertiary),
+    onTertiaryFixedVariant = Color(Paleta.SobreFijoTertiaryVariante),
+
     error = Color(Paleta.ErrorClaro),
+    onError = Color(Paleta.SobreErrorClaro),
     errorContainer = Color(Paleta.ErrorContenedorClaro),
     onErrorContainer = Color(Paleta.SobreErrorContenedorClaro),
 )
 
 private val EsquemaOscuro = darkColorScheme(
-    primary = Color(Paleta.AcentoPrecioOscuro),
+    primary = Color(Paleta.NaranjaOscuro),
     onPrimary = Color(Paleta.TintaSobreMarca),
     primaryContainer = Color(Paleta.MarcaContenedorOscuro),
     onPrimaryContainer = Color(Paleta.SobreMarcaContenedorOscuro),
@@ -75,27 +95,41 @@ private val EsquemaOscuro = darkColorScheme(
     onSurface = Color(Paleta.SobreSuperficieOscuro),
     surfaceVariant = Color(Paleta.SuperficieVarianteOscura),
     onSurfaceVariant = Color(Paleta.SobreSuperficieVarianteOscuro),
+    surfaceTint = Color(Paleta.NaranjaOscuro),
+    surfaceBright = Color(Paleta.SuperficieMaximaOscura),
+    surfaceDim = Color(Paleta.SuperficieOscura),
+    surfaceContainerLowest = Color(Paleta.SuperficieBajaOscura),
     surfaceContainerLow = Color(Paleta.SuperficieOscura),
     surfaceContainer = Color(Paleta.SuperficieAltaOscura),
-    surfaceContainerHigh = Color(Paleta.SuperficieAltaOscura),
+    surfaceContainerHigh = Color(Paleta.SuperficieMediaOscura),
     surfaceContainerHighest = Color(Paleta.SuperficieMaximaOscura),
     outline = Color(Paleta.ContornoOscuro),
     outlineVariant = Color(Paleta.ContornoVarianteOscuro),
     scrim = Color(Paleta.Scrim),
 
+    inverseSurface = Color(Paleta.InversaSuperficieOscura),
+    inverseOnSurface = Color(Paleta.InversaSobreSuperficieOscura),
+    inversePrimary = Color(Paleta.InversaPrimaryOscura),
+
+    primaryFixed = Color(Paleta.FijoPrimary),
+    primaryFixedDim = Color(Paleta.FijoPrimaryDim),
+    onPrimaryFixed = Color(Paleta.SobreFijoPrimary),
+    onPrimaryFixedVariant = Color(Paleta.SobreFijoPrimaryVariante),
+    secondaryFixed = Color(Paleta.FijoSecondary),
+    secondaryFixedDim = Color(Paleta.FijoSecondaryDim),
+    onSecondaryFixed = Color(Paleta.SobreFijoSecondary),
+    onSecondaryFixedVariant = Color(Paleta.SobreFijoSecondaryVariante),
+    tertiaryFixed = Color(Paleta.FijoTertiary),
+    tertiaryFixedDim = Color(Paleta.FijoTertiaryDim),
+    onTertiaryFixed = Color(Paleta.SobreFijoTertiary),
+    onTertiaryFixedVariant = Color(Paleta.SobreFijoTertiaryVariante),
+
     error = Color(Paleta.ErrorOscuro),
+    onError = Color(Paleta.SobreErrorOscuro),
     errorContainer = Color(Paleta.ErrorContenedorOscuro),
     onErrorContainer = Color(Paleta.SobreErrorContenedorOscuro),
 )
 
-/**
- * Roles que Material3 no tiene y que este producto necesita: el acento de precio
- * (que no puede ser `primary` porque `primary` es relleno y falla AA como texto) y
- * la semántica de variación, siempre de la misma moneda a los dos lados.
- *
- * Se expone por CompositionLocal en vez de por `MaterialTheme.colorScheme` para no
- * fingir que son roles del sistema.
- */
 @Immutable
 data class ColoresPrecio(
     val acento: Color,
@@ -118,22 +152,13 @@ private val ColoresPrecioOscuro = ColoresPrecio(
 val LocalColoresPrecio = staticCompositionLocalOf { ColoresPrecioClaro }
 
 /**
- * El plato donde se apoyan las fotos de producto. Es claro en **los dos temas**
- * a propósito: las fotos del origen vienen recortadas sobre blanco y con
- * `ContentScale.Fit` dejan ver su propio fondo. Sobre un contenedor oscuro eso se
- * leía como un rectángulo blanco pegado a la tarjeta; sobre un plato claro, el
- * fondo de la foto se funde y el bloque deja de existir.
- *
- * La tinta del corazón y de cualquier control sobre la imagen va oscura en ambos
- * temas, porque siempre pisa el plato y no la superficie del tema.
+ * Plato de imagen claro en ambos temas: las fotos de producto vienen sobre
+ * fondo blanco y el plato las funde con la tarjeta en lugar de dejar un borde
+ * duro. La tinta de los controles sobre la imagen es oscura.
  */
 val PlatoImagen: Color = Color(Paleta.PlatoImagen)
 val TintaSobrePlato: Color = Color(Paleta.TintaSobrePlato)
 
-/**
- * Color dinámico OFF a propósito: paleta fija = predecible, más barato de resolver
- * y consistente en dispositivos Go (Helio G25) que ni soportan Material You.
- */
 @Composable
 fun CecosesolaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -144,12 +169,8 @@ fun CecosesolaTheme(
         SideEffect {
             val window = (view.context as android.app.Activity).window
             val controller = WindowCompat.getInsetsController(window, view)
-            // Ambas barras: sin esto, en tema claro los iconos de la barra de
-            // navegación quedaban blancos (ilegibles) — DESIGN.md §8.5.
             controller.isAppearanceLightStatusBars = !darkTheme
             controller.isAppearanceLightNavigationBars = !darkTheme
-            // Evita el scrim translúcido del sistema sobre nuestra NavigationBar:
-            // el color del tema debe llegar hasta el borde real de la pantalla.
             if (android.os.Build.VERSION.SDK_INT >= 29) {
                 window.isNavigationBarContrastEnforced = false
             }

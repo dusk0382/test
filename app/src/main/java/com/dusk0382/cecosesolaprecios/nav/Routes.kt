@@ -10,7 +10,7 @@ import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.ui.graphics.vector.ImageVector
 
 sealed class Dest(val route: String, val label: String, val selectedIcon: ImageVector, val unselectedIcon: ImageVector) {
-    data object Catalogo : Dest("catalogo", "Precios", Icons.Filled.Home, Icons.Outlined.Home)
+    data object Catalogo : Dest("catalogo", "Inicio", Icons.Filled.Home, Icons.Outlined.Home)
     data object Favoritos : Dest("favoritos", "Favoritos", Icons.Filled.Favorite, Icons.Outlined.FavoriteBorder)
     data object Carrito : Dest("carrito", "Carrito", Icons.Filled.ShoppingCart, Icons.Outlined.ShoppingCart)
 }
@@ -20,6 +20,7 @@ object Routes {
     const val AJUSTES = "ajustes"
     const val APARIENCIA = "ajustes/apariencia"
     const val PRECIOS_AJUSTES = "ajustes/precios"
+    const val DATOS = "ajustes/datos"
     const val ESCANER = "escaner"
     fun detalle(id: Long) = "detalle/$id"
 }

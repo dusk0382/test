@@ -12,8 +12,12 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
@@ -31,9 +35,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -58,9 +66,11 @@ import com.dusk0382.cecosesolaprecios.ui.detail.DetailScreen
 import com.dusk0382.cecosesolaprecios.ui.favorites.FavoritesScreen
 import com.dusk0382.cecosesolaprecios.ui.scanner.ScannerScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.AparienciaScreen
+import com.dusk0382.cecosesolaprecios.ui.settings.DatosScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.PreciosSettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.SettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.theme.CecosesolaTheme
+import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -151,54 +161,90 @@ private fun AppNav(mainVm: MainViewModel) {
                 enter = fadeIn(tween(150)) + slideInVertically(animationSpec = tween(150)) { it },
                 exit = fadeOut(tween(150)) + slideOutVertically(animationSpec = tween(150)) { it },
             ) {
-                ShortNavigationBar {
-                    destinos.forEach { d ->
-                        val seleccionada = actual?.hierarchy?.any { it.route == d.route } == true
-                        ShortNavigationBarItem(
-                            selected = seleccionada,
-                            onClick = {
-                                navController.navigate(d.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = {
-                                BadgedBox(
-                                    badge = {
-                                        // Aparece y desaparece con un fade corto
-                                        // en vez de un corte: el indicador de la barra
-                                        // puede animar (DESIGN.md §5) y 150ms alcanza
-                                        // para que se note el cambio sin distraer.
-                                        //
-                                        // Calificado a propósito: el slot `badge` de
-                                        // BadgedBox es un RowScope, y ahí
-                                        // `AnimatedVisibility` resuelve a la extensión
-                                        // de RowScope, que no compila sin receptor
-                                        // explícito. Se pide la de nivel superior.
-                                        androidx.compose.animation.AnimatedVisibility(
-                                            visible = d == Dest.Carrito && cartCount > 0,
-                                            enter = fadeIn(tween(150)),
-                                            exit = fadeOut(tween(150)),
-                                        ) {
-                                            // Un conteo no es un error: el Badge
-                                            // por defecto usa `error` y metía un
-                                            // segundo acento en la barra.
-                                            Badge(containerColor = MaterialTheme.colorScheme.primary) {
-                                                Text("$cartCount")
-                                            }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Espacio.l, vertical = Espacio.s)
+                        .navigationBarsPadding(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.extraLarge,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        shadowElevation = 6.dp,
+                    ) {
+                        ShortNavigationBar(
+                            containerColor = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            windowInsets = WindowInsets(0, 0, 0, 0),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            destinos.forEach { d ->
+                                val seleccionada = actual?.hierarchy?.any { it.route == d.route } == true
+                                ShortNavigationBarItem(
+                                    selected = seleccionada,
+                                    onClick = {
+                                        navController.navigate(d.route) {
+                                            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
                                         }
                                     },
-                                ) {
-                                    Icon(
-                                        if (seleccionada) d.selectedIcon else d.unselectedIcon,
-                                        contentDescription = d.label,
+                                    icon = {
+                                        BadgedBox(
+                                            badge = {
+                                                androidx.compose.animation.AnimatedVisibility(
+                                                    visible = d == Dest.Carrito && cartCount > 0,
+                                                    enter = fadeIn(tween(150)),
+                                                    exit = fadeOut(tween(150)),
+                                                ) {
+                                                    Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                                                        Text("$cartCount")
+                                                    }
+                                                }
+                                            },
+                                        ) {
+                                            Icon(
+                                                if (seleccionada) d.selectedIcon else d.unselectedIcon,
+                                                contentDescription = null,
+                                            )
+                                        }
+                                    },
+                                    label = { Text(d.label) },
+                                    iconPosition = NavigationItemIconPosition.Top,
+                                )
+                            }
+                            ShortNavigationBarItem(
+                                selected = false,
+                                onClick = {
+                                    navController.navigate(Routes.ESCANER) { launchSingleTop = true }
+                                },
+                                icon = {
+                                    Surface(
+                                        shape = MaterialTheme.shapes.extraLarge,
+                                        color = MaterialTheme.colorScheme.primaryContainer,
+                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(40.dp),
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_qr_scanner),
+                                                contentDescription = null,
+                                                modifier = Modifier.size(24.dp),
+                                            )
+                                        }
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        "Escáner",
+                                        color = MaterialTheme.colorScheme.primary,
                                     )
-                                }
-                            },
-                            label = { Text(d.label) },
-                            iconPosition = NavigationItemIconPosition.Top,
-                        )
+                                },
+                                iconPosition = NavigationItemIconPosition.Top,
+                            )
+                        }
                     }
                 }
             }
@@ -221,17 +267,6 @@ private fun AppNav(mainVm: MainViewModel) {
                     CatalogScreen(
                         vm = catalogVm,
                         onOpenDetail = { id -> navController.navigate(Routes.detalle(id)) },
-                        // `launchSingleTop`: el botón de escanear sigue siendo
-                        // tocable durante los 150ms de la transición de salida, y un doble toque
-                        // empujaba DOS entradas de ESCANER. La segunda al hacer
-                        // `unbindAll()` (que es global al proceso) le desataba la
-                        // cámara a la primera, y como la primera ya tenía su
-                        // marcador de vinculado, no podía volver a engancharse:
-                        // pantalla en negro sin cámara y sin análisis, para
-                        // siempre. Con una sola entrada, el caso no existe.
-                        onScan = {
-                            navController.navigate(Routes.ESCANER) { launchSingleTop = true }
-                        },
                         onSettings = { navController.navigate(Routes.AJUSTES) },
                     )
                 }
@@ -263,7 +298,13 @@ private fun AppNav(mainVm: MainViewModel) {
                         onBack = { navController.popBackStack() },
                         onApariencia = { navController.navigate(Routes.APARIENCIA) },
                         onPrecios = { navController.navigate(Routes.PRECIOS_AJUSTES) },
+                        onDatos = { navController.navigate(Routes.DATOS) },
                         mainVm = mainVm,
+                    )
+                }
+                composable(Routes.DATOS) {
+                    DatosScreen(
+                        onBack = { navController.popBackStack() },
                     )
                 }
                 composable(Routes.APARIENCIA) {
