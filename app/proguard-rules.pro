@@ -10,3 +10,9 @@
 # kotlinx-serialization-json ya trae sus propias reglas de consumidor, así que
 # no hace falta ninguna regla aquí. (Una regla con `kotlinx.serialization.<any>`
 # no es sintaxis válida de R8 y con enableR8.fullMode=true rompe el release.)
+
+# AGP 9 elimina los constructores sin args de los registrars que ML Kit carga por
+# reflexión (BarcodeRegistrar), y BarcodeScanning.getClient() revienta con NPE.
+-keep class * implements com.google.firebase.components.ComponentRegistrar {
+    <init>();
+}
