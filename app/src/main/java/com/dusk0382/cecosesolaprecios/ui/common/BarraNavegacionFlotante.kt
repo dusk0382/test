@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -53,18 +54,21 @@ fun BarraNavegacionFlotante(
 ) {
     val destinos = listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito)
     Box(
-        modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.s),
+        modifier
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
+            .padding(horizontal = Espacio.xxl, vertical = Espacio.s),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Surface(
-            Modifier.fillMaxWidth().height(72.dp),
+            Modifier.fillMaxWidth().height(68.dp),
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = MaterialTheme.colorScheme.onSurface,
             shadowElevation = 8.dp,
         ) {}
         Row(
-            Modifier.fillMaxWidth().height(88.dp).padding(horizontal = Espacio.xs),
+            Modifier.fillMaxWidth().height(84.dp).padding(horizontal = Espacio.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             destinos.forEach { destino ->

@@ -329,7 +329,7 @@ fun ScannerScreen(
                     color = MaterialTheme.colorScheme.inverseSurface,
                     contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                     shadowElevation = 4.dp,
-                    modifier = Modifier.align(Alignment.TopStart).padding(Espacio.s),
+                    modifier = Modifier.align(Alignment.TopStart).padding(Espacio.l),
                 ) {
                     IconButton(onClick = {
                         linterna = !linterna
@@ -421,7 +421,7 @@ fun ScannerScreen(
             color = MaterialTheme.colorScheme.inverseSurface,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
             shadowElevation = 4.dp,
-            modifier = Modifier.align(Alignment.TopEnd).padding(Espacio.s),
+            modifier = Modifier.align(Alignment.TopEnd).padding(Espacio.l),
         ) {
             IconButton(onClick = onBack) {
                 Icon(Icons.Filled.Close, "Cerrar", modifier = Modifier.size(24.dp))
