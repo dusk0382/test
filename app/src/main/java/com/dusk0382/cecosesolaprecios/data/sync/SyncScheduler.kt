@@ -19,8 +19,7 @@ object SyncScheduler {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        // El scraper del usuario corre Jue–Dom 3×/día; 6h es más que suficiente
-        // y cuida la batería de un gama baja.
+        // El scraper corre Jue–Dom 3×/día; 6 h alcanza y cuida la batería.
         wm.enqueueUniquePeriodicWork(
             "sync_base",
             ExistingPeriodicWorkPolicy.KEEP,
@@ -39,9 +38,8 @@ object SyncScheduler {
                 .build(),
         )
 
-        // Reparación automática al abrir la app: syncBase compara el esquema de
-        // ids y la versión de reconstrucción; si la base viene de la época de
-        // ids posicionales, reconstruye el mirror y remapea favoritos/carrito.
+        // Reparación al abrir: ids posicionales viejos reconstruyen el mirror
+        // y remapean favoritos/carrito.
         wm.enqueueUniqueWork(
             "sync_base_boot",
             ExistingWorkPolicy.KEEP,

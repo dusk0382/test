@@ -3,8 +3,6 @@ package com.dusk0382.cecosesolaprecios.data.remote.dto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** DTOs del mirror del usuario: dusk0382/cecosesola-data → precios.json */
-
 @Serializable
 data class PreciosRepoDto(
     @SerialName("fecha_actualizacion") val fechaActualizacion: String,
@@ -22,7 +20,6 @@ data class ProductoRepoDto(
     @SerialName("imagen") val imagen: String? = null,
 )
 
-/** Rechaza un mirror vacío o inconsistente antes de tocar la base. */
 fun PreciosRepoDto.validar(): PreciosRepoDto {
     if (productos.isEmpty()) throw java.io.IOException("precios.json vino vacío")
     if (totalProductos > 0 && totalProductos != productos.size) {

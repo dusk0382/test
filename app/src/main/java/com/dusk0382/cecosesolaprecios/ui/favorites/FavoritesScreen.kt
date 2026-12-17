@@ -53,14 +53,14 @@ class FavoritesViewModel @Inject constructor(
 ) : ViewModel() {
     private val _cargado = MutableStateFlow(false)
 
-    /** True desde la primera emisión de Room: la pantalla no muestra vacío antes. */
+    /** True desde la primera emisión de Room: evita vacío falso. */
     val cargado: StateFlow<Boolean> = _cargado.asStateFlow()
 
     val favoritos: StateFlow<List<ProductEntity>> = repo.favoritosFlow()
         .onEach { _cargado.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Mismo primitivo que el catálogo: stepper y corazón funcionan igual aquí. */
+    /** Mismo primitivo que el catálogo: stepper y corazón iguales. */
     val cantidades: StateFlow<Map<Long, Int>> = repo.cartQuantitiesFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
@@ -100,7 +100,6 @@ fun FavoritesScreen(
                 bottom = Espacio.xs,
             ),
         )
-        // Solo con favoritos: en el vacío no hay nada que ordenar.
         if (favoritos.isNotEmpty()) {
             val opciones = listOf("Recientes" to false, "A–Z" to true)
             SingleChoiceSegmentedButtonRow(
@@ -121,7 +120,7 @@ fun FavoritesScreen(
             }
         }
         when {
-            // Room todavía no respondió: un hueco honesto, no un vacío falso.
+            // Room aún no respondió: hueco honesto.
             !cargado -> Box(Modifier.fillMaxWidth().weight(1f))
 
             favoritos.isEmpty() -> EstadoVacio(
@@ -158,8 +157,7 @@ fun FavoritesScreen(
                     RenglonProducto(
                         producto = p,
                         cantidad = cantidades[p.localId] ?: 0,
-                        // Esta pantalla ya es la lista de favoritos: todos los
-                        // ítems lo son. Evita una segunda consulta a Room.
+                        // Todos son favoritos: evita consulta extra a Room.
                         esFavorito = true,
                         onCantidad = onCantidad,
                         onFavorito = onFavorito,

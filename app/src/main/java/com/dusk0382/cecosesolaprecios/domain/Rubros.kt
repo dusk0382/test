@@ -1,26 +1,9 @@
 package com.dusk0382.cecosesolaprecios.domain
 
 /**
- * Clasificación de rubros **derivada y medida**, porque la fuente no trae una
- * taxonomía usable:
- *
- * - `departments` del GraphQL son centros de costo / áreas físicas (VIVERES 491,
- *   "Deposito Ruiz Pineda" 65, "Feria Grande" 25, "MINI FERIA" 19) y 81 productos
- *   viven en más de uno: es logística, no navegación.
- * - `tags` cubre 366/527 y mezcla tipos de producto con **banderas operativas**
- *   (`secundario` 47, `prioridad` 30, `upc` 22, `sin_existencia` 8), duplicados
- *   (`cereales`/`cereal`, `verdura`/`verduras`, `enlatado`/`enlatados`) y erratas
- *   (`seundario`).
- * - Los tags amplios (`viveres` 63, `hogar`, `aseo`) son canastas, no tipos: al
- *   usarlos como respaldo caían productos de limpieza y bebidas en "Despensa"
- *   (el acuerdo bajaba de 90 % a 67 %). Por eso el **nombre manda** y el tag sólo
- *   ayuda cuando es específico.
- *
- * Medido contra los fixtures reales (`precios.json` 518 + `downloadfile_graphql.json`
- * 527): cobertura > 97 % del catálogo con estos rubros, quedando fuera sólo
- * combos, remates y reciclaje (que ni son productos de consulta).
- *
- * Sin emojis ni iconos: la etiqueta es el dato (ver DESIGN.md §3).
+ * Rubros derivados del nombre: la API no trae taxonomía usable (departments es
+ * logística, tags mezcla producto con banderas operativas y tags amplios).
+ * Nombre manda, tag específico ayuda, y Otros queda visible.
  */
 enum class Rubro(val etiqueta: String) {
     MASCOTAS("Mascotas"),
@@ -35,33 +18,19 @@ enum class Rubro(val etiqueta: String) {
     OTROS("Otros"),
 }
 
-/**
- * Un patrón por rubro. Los límites de palabra (`\b...\b`) y el plural opcional no son
- * cosmética: sin ellos "crema" agarraba "Leche **Descrema**da", "pasta" agarraba
- * "**Pasta** Dental" (despensa en vez de aseo) y "tornillo" clasificaba la pasta
- * corta como ferretería. El plural cubre "es" y "s" ("tallarin**es**", "protector**es**")
- * sin listar cada variante a mano.
- */
+/** Límites de palabra y plural opcional (es/s) evitan falsos positivos como "descremada". */
 private fun reg(vararg alternativas: String): Regex =
     Regex("\\b(?:" + alternativas.joinToString("|") + ")(?:es|s)?\\b")
 
 /**
- * Orden = prioridad de match, y es parte de la regla: lo ambiguo primero.
- *
- * 1. Limpieza/aseo va **antes** de bebidas y despensa porque "crema dental",
- *    "pasta dental", "lavalozas crema" y "cepillo" caerían en el rubro equivocado.
- * 2. Bebidas va antes que frutas: en un nombre de bebida la fruta suele ser
- *    ingrediente ("refresco de uva"), no el producto.
- * 3. "Podría ser más preciso con más contexto, pero esto es lo que la fuente
- *    permite": la clasificación perfecta desde el nombre no existe (marcas sueltas
- *    como "Rikesa" o "Haragan" no dicen qué son). Se mide el resultado en
- *    `RubrosTest` y `Otros` queda visible, no escondido.
+ * El orden es prioridad de match: limpieza/aseo antes de bebidas y despensa
+ * ("crema dental", "pasta dental"), y bebidas antes de frutas (fruta como
+ * ingrediente). Otros queda visible, no escondido.
  */
 private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
-    // Deliberadamente estrecho: "Pan de Perros Caliente" (pan de hot dog) NO es
-    // comida de mascota, y "gato" suelto también agarra marcas de café.
+    // Estrecho: "Pan de Perros Caliente" no es mascota; "gato" también agarra café.
     Rubro.MASCOTAS to reg("perrarina", "mascota", "alimento para perro", "alimento para gato"),
-    // Sin "tornillo" (es forma de pasta) ni "cable" (genérico): sólo lo eléctrico real.
+    // Sin "tornillo" (forma de pasta) ni "cable" (genérico): solo eléctrico real.
     Rubro.FERRETERIA to reg("bombillo", "fosforo", "led"),
     Rubro.LIMPIEZA_Y_ASEO to reg(
         "detergente", "jabon", "limpiador", "limpieza", "desinfectante", "cloro", "lavaplatos",
@@ -90,8 +59,7 @@ private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
         "mermelada", "arequipe", "cocada", "pepito", "pepitona", "maizorito", "miel", "compota",
         "crema de arroz", "nestun",
     ),
-    // `pan` solo al principio: "Harina Pan" y otros nombres con la marca PAN al
-    // final no son panadería.
+    // `pan` solo al principio: "Harina Pan" al final no es panadería.
     Rubro.PANADERIA to Regex(
         "^(?:pan(?:es|s)?)\\b|" +
             "\\b(?:panad|baguette|arepa|tortilla|pastel|torta|semita|francela|" +
@@ -111,10 +79,7 @@ private val REGLAS: List<Pair<Rubro, Regex>> = listOf(
     ),
 )
 
-/**
- * Tags que **sí** aportan tipo de producto. Los amplios u operativos quedan fuera a
- * propósito: usarlos como respaldo empeoraba la clasificación.
- */
+/** Solo tags específicos; amplios u operativos empeoran la clasificación. */
 private val TAG_ARUBRO: Map<String, Rubro> = mapOf(
     "verdura" to Rubro.FRUTAS_Y_VERDURAS,
     "verduras" to Rubro.FRUTAS_Y_VERDURAS,
@@ -153,11 +118,7 @@ private val TAG_ARUBRO: Map<String, Rubro> = mapOf(
     "detergente" to Rubro.LIMPIEZA_Y_ASEO,
 )
 
-/**
- * Rubro de un producto. El nombre manda; el tag específico resuelve el resto
- * (28 productos del catálogo real, típicamente por nombre de marca: "Rikesa",
- * "Mega miel"). Lo que no se puede clasificar **no se esconde**: es [Rubro.OTROS].
- */
+/** El nombre manda; el tag específico resuelve el resto; sin match -> [Rubro.OTROS] visible. */
 fun rubroDe(nombre: String, tags: List<String> = emptyList()): Rubro {
     val n = normalizarNombre(nombre)
     REGLAS.forEach { (rubro, patron) -> if (patron.containsMatchIn(n)) return rubro }
@@ -167,27 +128,16 @@ fun rubroDe(nombre: String, tags: List<String> = emptyList()): Rubro {
     return Rubro.OTROS
 }
 
-/**
- * Etiqueta visible de un rubro: la mayoria no necesita tratamiento, pero `Otros`
- * explica que es un cajon visible, no una equivocacion (DESIGN.md §7).
- */
+/** `Otros` es un cajón visible, no un error. */
 fun Rubro.etiquetaVisible(): String = when (this) {
     Rubro.OTROS -> "Otros"
     else -> etiqueta
 }
 
-// Regex a nivel de archivo, no dentro de la función: formatearNombreProducto se
-// llama una vez por tarjeta y por recomposición, y `Regex("\\s+")` construye un
-// objeto nuevo (más 3-4 copias del string) en cada llamada. En un Helio G25 con
-// la grilla recomponiéndose, esa basura se nota.
+// Regex a nivel de archivo: formatearNombreProducto corre por tarjeta y recomposición.
 private val RE_ESPACIOS = Regex("\\s+")
 
-/**
- * Los nombres del mirror vienen mezclados: "ABONO LIQUIDO" junto a "aceite de oliva
- * extra virgen capri 250 cm3". Un nombre **enteramente** en mayúsculas se muestra en
- * sentence case; si viene en mixta no se toca, para no destrozar marcas ni siglas
- * ("PREMIUM" en medio de un nombre mixto queda como esté).
- */
+/** Nombre todo en mayúsculas pasa a sentence case; mixto no se toca (marcas/siglas). */
 fun formatearNombreProducto(nombre: String): String {
     val limpio = nombre.replace(RE_ESPACIOS, " ").trim()
     val letras = limpio.filter { it.isLetter() }

@@ -17,15 +17,9 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Formato venezolano fijo (1.365,50), sin mirar el locale del SO: en Android Go
- * las tablas de locale a veces vienen recortadas y cambiarían el look de la app
- * sin avisar. ThreadLocal porque DecimalFormat no es thread-safe.
- *
- * **Siempre dos decimales.** Antes el patrón era `#,##0.##`, que los quitaba al
- * final: una lista de precios mezclaba "2,1" con "6,42" y "5,05" en la misma
- * columna. En un cartel de precios, donde la comparación es de un vistazo, los
- * decimales desiguales rompen la alineación y hacen más difícil comparar cuál es
- * más barato. El dinero se muestra con dos decimales siempre.
+ * Formato venezolano fijo (1.365,50) sin locale del SO (tablas recortadas en
+ * Android Go); ThreadLocal porque DecimalFormat no es thread-safe. Siempre dos
+ * decimales para alinear precios.
  */
 private val symbols = DecimalFormatSymbols().apply {
     groupingSeparator = '.'
@@ -35,16 +29,13 @@ private val numberFormat = ThreadLocal.withInitial { DecimalFormat("#,##0.00", s
 private val fechaFormat = ThreadLocal.withInitial {
     SimpleDateFormat("dd/MM/yyyy 'a las' HH:mm", Locale("es", "VE"))
 }
-/** El formato crudo del mirror: "2026-09-26 19:00:24". El scraper lo escribe
- *  en UTC; se parsea como UTC y se muestra en la hora local del equipo. */
+/** Mirror: "2026-09-26 19:00:24" UTC; se parsea UTC y se muestra local. */
 private val fechaMirror = ThreadLocal.withInitial {
     SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale("es", "VE")).apply {
         timeZone = TimeZone.getTimeZone("UTC")
     }
 }
-/** El `updatedAt` de la API oficial llega en ISO-8601 UTC con milisegundos:
- *  "2026-09-12T21:24:27.906Z". La `Z` del patrón es literal, no una zona, así
- *  que el parser se fija a UTC a mano; la salida sigue usando la hora local. */
+/** API: ISO-8601 UTC con ms; la `Z` es literal, parser fijado a UTC; salida local. */
 private val fechaIso = ThreadLocal.withInitial {
     SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
         timeZone = TimeZone.getTimeZone("UTC")
@@ -58,18 +49,8 @@ fun formatFechaHora(millis: Long): String =
     fechaFormat.get()!!.format(Date(millis))
 
 /**
- * El mirror guarda su fecha de actualización como texto crudo "2026-09-26
- * 19:00:24" —es el campo `fecha_actualizacion` de precios.json, tal cual—,
- * mientras que la API oficial se guarda como epoch millis. Se normalizan al
- * mismo formato que [formatFechaHora] para que las dos filas de Ajustes sean
- * comparables de un vistazo: en el screenshot se veía "2026-09-26 19:00:24" al
- * lado de "26/09/2026 a las 01:43", en la misma columna.
- *
- * El mirror lo escribe GitHub Actions en UTC, así que se interpreta como UTC y
- * se muestra en la hora local del teléfono.
- *
- * Si el formato no fuera el esperado se devuelve el texto tal cual, sin fallar:
- * es un dato de terceros y no vale la pena romper una pantalla por una fecha rara.
+ * Mirror crudo UTC -> mismo formato que [formatFechaHora] para comparar en Ajustes;
+ * si no parsea se devuelve tal cual.
  */
 fun formatearFechaMirror(iso: String): String = try {
     fechaMirror.get()!!.parse(iso.trim())?.let { fechaFormat.get()!!.format(it) } ?: iso
@@ -77,15 +58,7 @@ fun formatearFechaMirror(iso: String): String = try {
     iso
 }
 
-/**
- * `updatedAt` de la API → "12/09/2026 a las 21:24" en hora local, el mismo
- * formato que Ajustes. Antes el detalle recortaba el ISO con
- * `substringBefore('T')` y mostraba "2026-09-12" crudo: una tercera forma de
- * fecha, solo en esa fila.
- *
- * Es un dato de terceros: si viene con otro formato se devuelve tal cual, sin
- * romper la ficha por una fecha rara.
- */
+/** `updatedAt` de la API -> mismo formato que Ajustes, hora local; si no parsea tal cual. */
 fun formatearFechaIso(iso: String): String = try {
     fechaIso.get()!!.parse(iso.trim())?.let { fechaFormat.get()!!.format(it) } ?: iso
 } catch (e: Exception) {
@@ -93,14 +66,8 @@ fun formatearFechaIso(iso: String): String = try {
 }
 
 /**
- * Precio con numerales tabulares para que las cifras no bailen al alinearse.
- *
- * Es el ÚNICO lugar donde se pinta un precio: catálogo, detalle y carrito pasan
- * por acá. Siempre se muestra el precio tal como viene (USD si hay CEC,
- * Bs si no hay dato enriquecido), sin toggle ni conmutación de moneda.
- *
- * El color por defecto es el token de acento del precio, no `primary`: el
- * naranja de marca es relleno (DESIGN.md §3.11).
+ * Precio con cifras tabulares; único lugar donde se pinta un precio.
+ * Color por defecto: acento de precio, no `primary` (naranja de relleno).
  */
 @Composable
 fun PriceText(

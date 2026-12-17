@@ -8,14 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * La API oficial entrega las imágenes en `http://`. Con el `network_security_config`
- * allowlistando un solo host, 146 de las 453 URLs del fixture no cargaban nunca y
- * la tarjeta se quedaba con el contenedor tonal vacío, sin explicación.
- *
- * Este test ata la corrección a los datos reales: si el fixture dejara de traer
- * imágenes http, la función sobraría y habría que borrarla.
- */
+/** Imágenes http de la API -> https; si el fixture no trajera http, aHttps sobraría. */
 class UrlsTest {
 
     private val json = Json {
@@ -34,8 +27,7 @@ class UrlsTest {
             "https://raw.githubusercontent.com/dusk0382/x/1.jpg",
             aHttps("https://raw.githubusercontent.com/dusk0382/x/1.jpg"),
         )
-        // Mayúsculas en el esquema: las URLs no son case-insensitive en la
-        // práctica, pero el chequeo no debe fallar si llega una así.
+        // Esquema en mayúsculas: el chequeo no debe fallar.
         assertEquals("https://ejemplo/x.png", aHttps("HTTP://ejemplo/x.png"))
     }
 
@@ -45,11 +37,7 @@ class UrlsTest {
         assertEquals("", aHttps(""))
     }
 
-    /**
-     * El motivo del cambio: después de pasar por [MergeEngine], ninguna imagen
-     * guardada puede seguir en http. Con cleartext ya no permitido, una URL http
-     * es una imagen rota garantizado.
-     */
+    /** Tras MergeEngine ninguna imagen puede quedar http: con cleartext prohibido sería rota. */
     @Test
     fun `tras el merge ninguna imagen queda en http`() {
         val inner = json.decodeFromString(
@@ -74,8 +62,7 @@ class UrlsTest {
 
     @Test
     fun `el fixture real sigue trayendo el http que hay que corregir`() {
-        // Si la API dejara de servir http, este test avisa de que aHttps() quedó
-        // como un no-op y el cleartext se podría volver a permitir sin riesgo.
+        // Si la API dejara de servir http, aHttps() sería un no-op.
         val inner = json.decodeFromString(
             com.dusk0382.cecosesolaprecios.data.remote.dto.GraphqlEnvelope.serializer(),
             javaClass.classLoader!!.getResourceAsStream("fixtures/downloadfile_graphql.json")!!
@@ -85,10 +72,7 @@ class UrlsTest {
             "el fixture ya no trae URLs http: la premisa de aHttps() cambio",
             inner.contains("http://kana.imk.cecosesola.coop"),
         )
-        // El segundo host de Cecosesola es el que hacia grande el bug: 146 de las
-        // 453 URLs http del fixture son de aca, y el network_security_config solo
-        // allowlistaba el primero. Si este host desapareciera del payload, la
-        // mitad del problema ya no estaria y habria que reevaluarlo.
+        // Segundo host de Cecosesola: fue la mayor parte del bug; si desaparece, reevaluar.
         assertTrue(
             "el fixture ya no trae kana.develop.cecosesola.imolko.net; el alcance " +
                 "del bug de cleartext cambio y hay que recalcular las 146 imagenes",

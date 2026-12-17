@@ -4,15 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/**
- * Contrato de [claveCatalogo]. La clave decide si la lista que está en pantalla
- * corresponde a la consulta, los filtros y el orden actuales; sin estabilidad,
- * el scroll se restauraría contra la lista anterior.
- *
- * La función no normaliza acentos a propósito. La consulta SQL sí lo hace
- * (`consultaDeBusqueda` aplica `normalizarNombre`), pero la clave identifica el
- * estado de la UI —lo que el usuario escribió—, no el resultado de Room.
- */
+/** Contrato de [claveCatalogo]: estable, estado UI sin normalizar acentos (SQL sí). */
 class CatalogoClaveTest {
 
     @Test
@@ -49,11 +41,6 @@ class CatalogoClaveTest {
 
     @Test
     fun `el acento distingue la clave aunque la consulta SQL lo ignore`() {
-        // `claveCatalogo` solo hace trim + lowercase. La normalización de acentos
-        // ocurre más abajo, en la consulta SQL (`consultaDeBusqueda` →
-        // `normalizarNombre`), así que "limón" y "limon" traen el mismo listado
-        // pero producen claves distintas. Es intencional: la clave representa el
-        // estado de la UI, no el conjunto de resultados de Room.
         assertNotEquals(
             claveCatalogo("limón", emptySet(), Orden.NOMBRE),
             claveCatalogo("limon", emptySet(), Orden.NOMBRE),
@@ -62,7 +49,7 @@ class CatalogoClaveTest {
 
     @Test
     fun `la clave vacia del estado inicial no es un estado real y es estable`() {
-        // `ResultadosCatalogo` arranca con clave = "" mientras Room no respondió.
+        // ResultadosCatalogo arranca con clave "" mientras Room no respondió.
         val inicial = ""
         val estadoVacio = claveCatalogo("", emptySet(), Orden.NOMBRE)
 

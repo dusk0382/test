@@ -42,11 +42,7 @@ class ProductRepository @Inject constructor(
 
     // — lecturas (Room-first; la UI nunca toca la red) —
 
-    /**
-     * Búsqueda + filtro por clases (multi-selección OR entre clases, AND con la
-     * búsqueda). Sin tope de clases: la UI deja elegir varias y el filtro tiene
-     * que aplicar todas las que haya.
-     */
+    /** Búsqueda + clases (OR entre clases, AND con la búsqueda); aplica todas las elegidas. */
     fun searchFlow(query: String, clases: List<String>, orden: String): Flow<List<ProductEntity>> =
         productDao.searchFlow(
             escaparLike(consultaDeBusqueda(query)),
@@ -55,11 +51,7 @@ class ProductRepository @Inject constructor(
             orden,
         )
 
-    /**
-     * Conteo por clase para la consulta actual — el número que se muestra junto a
-     * cada opción del filtro tiene que ser el de los resultados que el usuario
-     * está viendo, no el del catálogo entero.
-     */
+    /** Conteo por clase para la búsqueda actual, no para el catálogo entero. */
     fun conteoPorClaseFlow(query: String): Flow<List<ClaseConteo>> =
         productDao.conteoPorClaseFlow(
             escaparLike(consultaDeBusqueda(query)),
@@ -74,7 +66,7 @@ class ProductRepository @Inject constructor(
     suspend fun ultimaFechaRepo(): String? = metaDao.get(MetaKeys.REPO_DATE)
     suspend fun ultimaFechaApi(): String? = metaDao.get(MetaKeys.API_SYNC_AT)
 
-    /** Instante (epoch ms) del último enrich exitoso, reactivo a los cambios de meta. */
+    /** Epoch ms del último enrich exitoso. */
     fun apiSyncAtFlow(): Flow<Long?> = metaDao.valueFlow(MetaKeys.API_SYNC_AT)
         .map { it?.toLongOrNull() }
     suspend fun tasaOficial(): Double? = metaDao.get(MetaKeys.API_RATE_VED)?.toDoubleOrNull()
@@ -102,10 +94,10 @@ class ProductRepository @Inject constructor(
 
     fun cartCountFlow(): Flow<Int> = db.cartDao().countFlow()
 
-    /** Unidades totales del carrito (suma de `quantity`, no de líneas). */
+    /** Unidades totales, no líneas. */
     fun cartUnitsCountFlow(): Flow<Int> = db.cartDao().unitsCountFlow()
 
-    /** Mapa productId → cantidad para pintar steppers en tarjetas sin query por ítem. */
+    /** Mapa productId → cantidad para los steppers sin query por ítem. */
     fun cartQuantitiesFlow(): Flow<Map<Long, Int>> = db.cartDao().quantitiesFlow()
         .map { filas -> filas.associate { it.productId to it.quantity } }
 
@@ -118,13 +110,7 @@ class ProductRepository @Inject constructor(
 
     // — sync —
 
-    /** Encola el enriquecimiento como worker one-time: la API oficial tarda
-     *  7–40s y no debe atarse al ciclo de vida del ViewModel.
-     *
-     *  `REPLACE` y no `KEEP`: esto lo pide una persona tocando un botón, y con
-     *  `KEEP` la pulsación se descartaba en silencio si ya había un enrich
-     *  encolado, mientras la UI le decía al usuario "enriqueciendo en segundo
-     *  plano…". El nombre es único, así que no se apilan enrichimientos. */
+    /** Encola enrich one-time (la API tarda 7–40 s); REPLACE para que un botón no se descarte. */
     fun requestEnrich() {
         WorkManager.getInstance(context).enqueueUniqueWork(
             "sync_enrich_manual",
@@ -134,48 +120,33 @@ class ProductRepository @Inject constructor(
     }
 
     /**
-     * Borra el enriquecimiento de todas las filas y vuelve a encolarlo. Sirve
-     * para reparar una base instalada vieja con `apiId`/CEC mal asignados sin
-     * tocar filas, favoritos ni carrito (los productos base y sus precios en Bs
-     * quedan intactos).
-     *
-     * Se invalida también `API_VERSION`: `syncEnrich` salta la reescritura de
-     * productos cuando la versión no cambió, así que sin esto el enrich que se
-     * encola acá volvería en segundos sin reconstruir nada.
+     * Borra el enriquecimiento y re-encola sin tocar favoritos/carrito; invalida
+     * `API_VERSION` porque `syncEnrich` salta la reescritura si la versión no cambió.
      */
     suspend fun resetEnrichment() = withContext(Dispatchers.IO) {
-        // clearEnrichment y la invalidación de la versión van juntas: si el
-        // proceso muere entre una y otra, la base queda sin CEC y con la versión
-        // vieja, y el próximo enrich se salta la reconstrucción.
+        // clearEnrichment e invalidación van juntas: si no, el próximo enrich
+        // se salta la reconstrucción.
         db.withTransaction {
             db.productDao().clearEnrichment()
             metaDao.put(MetaEntity(MetaKeys.API_VERSION, ""))
-            // La fecha mostrada en Ajustes también deja de mentir: hasta que
-            // termine el worker no hay precio en dólares válido.
+            // La fecha de Ajustes deja de mentir hasta que termine el worker.
             metaDao.put(MetaEntity(MetaKeys.API_SYNC_AT, ""))
         }
         requestEnrich()
     }
 
     /**
-     * Sincroniza precios.json (rápido). True si hubo cambios.
-     *
-     * El read-modify-write va entero en una transacción: sin ella, `sync_base` y
-     * `sync_enrich` (que corren con nombres de work distintos, así que `KEEP` no
-     * los serializa) se pisan. El peor caso medido: un `sync_base` que leyó el
-     * snapshot antes de que el enrich pusiera un `apiId` devuelve esa fila con
-     * `apiId = null` y `fuente = "repo"`, revirtiendo el enriquecimiento ya
-     * aplicado.
+     * Sincroniza precios.json; true si hubo cambios. El read-modify-write va en
+     * una transacción: `sync_base` y `sync_enrich` corren con nombres distintos y
+     * `KEEP` no los serializa; sin ella, base revierte apiId/fuente del enrich.
      */
     suspend fun syncBase(): Boolean = withContext(Dispatchers.IO) {
         val dto = repoApi.getPrecios()
         val fechaGuardada = metaDao.get(MetaKeys.REPO_DATE)
         val esquemaGuardado = metaDao.get(MetaKeys.MIRROR_ID_SCHEME).orEmpty()
         val esquemaActual = dto.idScheme.orEmpty()
-        // Un cambio de esquema (ids posicionales -> _id de la API) o el primer
-        // arranque con esta versión exige reconstruir el mirror aunque la fecha
-        // no haya cambiado. Es la reparación automática de bases con filas
-        // quimera; el usuario no tiene que borrar datos.
+        // Cambio de esquema de ids o primer arranque exige reconstruir aunque la
+        // fecha no cambie.
         val necesitaReconstruir = metaDao.get(MetaKeys.CATALOG_REBUILD) != REBUILD_VERSION ||
             esquemaActual != esquemaGuardado
         if (fechaGuardada == dto.fechaActualizacion && !necesitaReconstruir) return@withContext false
@@ -202,9 +173,7 @@ class ProductRepository @Inject constructor(
             metaDao.put(MetaEntity(MetaKeys.REPO_DATE, dto.fechaActualizacion))
             metaDao.put(MetaEntity(MetaKeys.MIRROR_ID_SCHEME, esquemaActual))
             metaDao.put(MetaEntity(MetaKeys.CATALOG_REBUILD, REBUILD_VERSION))
-            // El mirror declara cuántos productos trae. Si no coincide con lo que
-            // queda en la base, algo se perdió en el camino: antes se parseaba este
-            // campo y nunca se cruzaba, así que la pérdida pasaba inadvertida.
+            // Si la base queda con menos filas que totalProductos, se loguea.
             if (dto.totalProductos > 0) {
                 val enBase = productDao.count()
                 if (enBase < dto.totalProductos) {
@@ -224,12 +193,8 @@ class ProductRepository @Inject constructor(
                 if (necesitaReconstruir) " [reconstrucción]" else "",
         )
 
-        // El mirror cambia ~3 veces/día pero el enrich programado es diario: sin
-        // esto el CEC podía quedar 16 h atrás de la lista base (capturas: base
-        // 19:45 con enriquecido de las 03:05). El umbral de 6 h evita encolar en
-        // cada refresh manual cuando hace poco que se enriqueció. Encolar no
-        // puede tumbar el sync base: si WorkManager falla, la base ya está bien.
-        // Si reconstruimos, el enrich es obligatorio: las filas nuevas no tienen CEC.
+        // Encolar enrich si está viejo o tras reconstruir; WorkManager no puede
+        // tumbar el sync base.
         if (necesitaReconstruir || enrichViejo(ENRICH_MAX_AGE_MS)) {
             runCatching { requestEnrich() }
                 .onFailure { Log.w(TAG, "syncBase: no se pudo encolar el enrich: ${it.message}", it) }
@@ -238,12 +203,8 @@ class ProductRepository @Inject constructor(
     }
 
     /**
-     * Reconstruye solo las filas del mirror. Las filas solo-API se conservan y
-     * pueden reutilizarse por nombre, de modo que sus localId no cambian. Los
-     * favoritos y el carrito de las filas viejas se reasignan a la fila nueva
-     * con el mismo nombre normalizado (y precio más cercano si el nombre se
-     * repite). Es la reparación única de bases que mezclaron productos porque
-     * el mirror reutilizaba ids posicionales.
+     * Reconstruye solo filas del mirror conservando las solo-API; remapea
+     * favoritos y carrito por nombre normalizado y precio más cercano.
      */
     private suspend fun reconstruirCatalogo(
         dto: PreciosRepoDto,
@@ -260,8 +221,7 @@ class ProductRepository @Inject constructor(
         }
         if (idsViejos.isNotEmpty()) productDao.deleteByIds(idsViejos.toList())
 
-        // Las filas solo-API se conservan; si el mirror trae el mismo nombre,
-        // filasDesdeRepo las reutiliza y no se pierden localId ni favoritos.
+        // Si el mirror trae el mismo nombre, filasDesdeRepo reutiliza las solo-API.
         val filas = MergeEngine.filasDesdeRepo(dto, apiOnly)
         productDao.upsertAll(filas)
 
@@ -300,26 +260,17 @@ class ProductRepository @Inject constructor(
     }
 
     /**
-     * Enriquece con la API oficial (lento; fallar es normal). True si hubo
-     * cambios de productos o de meta (tasa, ferias, versión).
-     *
-     * El payload se parsea SIEMPRE para sacar versión, tasa y ferias: el guard de
-     * versión solo evita reescribir las ~527 filas cuando el catálogo no cambió.
-     * Antes retornaba antes de tocar meta, así que un cambio de tasa sin cambio
-     * de versión no se aplicaba nunca y el toggle USD quedaba con precios
-     * en dólares viejos. `API_SYNC_AT` se sella en toda descarga exitosa (última
-     * verificación real) y no cuenta como "cambio" para el valor de retorno.
-     *
-     * Un fallo de red o de parseo lanza y lo distingue: el worker reintenta solo
-     * eso, en vez de reportar éxito ante un error de schema.
+     * Enriquece con la API oficial; true si cambió producto o meta (tasa, ferias,
+     * versión). El payload se parsea siempre: el guard de versión solo evita
+     * reescribir filas. `API_SYNC_AT` se sella en toda descarga exitosa y no cuenta
+     * como cambio. Un error de red/parseo lanza para que el worker reintente.
      */
     suspend fun syncEnrich(): Boolean = withContext(Dispatchers.IO) {
         val raw = officialApi.downloadFile()
         val payload = runCatching {
             json.decodeFromString(PayloadOficial.serializer(), raw)
         }.getOrElse {
-            // Se distingue del "no había cambios": un cambio de schema no se
-            // arregla reintentando, pero sí debe verse en el log.
+            // Un cambio de schema no se arregla reintentando, pero debe verse en log.
             error("el payload oficial no parsea: ${it.message}")
         }
 
@@ -327,21 +278,18 @@ class ProductRepository @Inject constructor(
         val versionGuardada = metaDao.get(MetaKeys.API_VERSION)?.toIntOrNull()
         val tasa = MergeEngine.tasaVed(payload)
         val tasaGuardada = metaDao.get(MetaKeys.API_RATE_VED)?.toDoubleOrNull()
-        // Si el payload no trae la tasa, la última conocida sigue siendo mejor
-        // que 0: las filas solo-API derivan su precio en Bs de ella.
+        // Sin tasa nueva, la última conocida sigue siendo mejor que 0.
         val tasaAplicar = tasa ?: tasaGuardada
         val ferias = MergeEngine.nombresBranches(payload, json)
         val feriasJson = json.encodeToString(ferias)
         val hayBranches = payload.branches != null
 
-        // Valores previos (antes de escribir): el retorno distingue "actualicé
-        // algo" de "la misma foto otra vez".
+        // Valores previos para distinguir si esta pasada cambió algo.
         val versionPrevia = metaDao.get(MetaKeys.API_VERSION)
         val tasaPrevia = metaDao.get(MetaKeys.API_RATE_VED)
         val feriasPrevias = metaDao.get(MetaKeys.BRANCHES_JSON)
 
-        // Misma versión: el catálogo no cambió y no se reescriben las filas, pero
-        // tasa, ferias y sello de contacto se guardan igual (ver KDoc).
+        // Misma versión: no reescribe filas, pero tasa, ferias y contacto se guardan.
         val mismaVersion = version != null && version == versionGuardada
         val aAplicar = if (mismaVersion) emptyList() else MergeEngine.enriquecidosDesdePayload(payload)
 
@@ -353,11 +301,10 @@ class ProductRepository @Inject constructor(
             if (version != null) metaDao.put(MetaEntity(MetaKeys.API_VERSION, version.toString()))
             if (tasa != null) {
                 metaDao.put(MetaEntity(MetaKeys.API_RATE_VED, tasa.toString()))
-                // Una tasa nueva obliga a recalcular el Bs de las filas solo-API
-                // aunque la versión del catálogo no haya cambiado.
+                // Tasa nueva recalcula Bs de filas solo-API aunque no cambie la versión.
                 if (tasa.toString() != tasaPrevia) productDao.updateApiOnlyBs(tasa)
             }
-            // Si el payload no trae branches, no se pisan las ferias conocidas.
+            // Sin branches en el payload no se pisan las ferias conocidas.
             if (hayBranches) metaDao.put(MetaEntity(MetaKeys.BRANCHES_JSON, feriasJson))
             metaDao.put(MetaEntity(MetaKeys.API_SYNC_AT, System.currentTimeMillis().toString()))
         }
@@ -386,8 +333,7 @@ class ProductRepository @Inject constructor(
         /** Versión del algoritmo de reconstrucción de la base instalada. */
         const val REBUILD_VERSION = "api-ids-v1"
 
-        /** Mismo ritmo que el mirror: 6 h. Evita encolar en cada refresh manual
-         *  cuando hace poco que se enriqueció. */
+        /** Mismo ritmo que el mirror: 6 h; evita encolar en cada refresh manual. */
         const val ENRICH_MAX_AGE_MS = 6L * 60 * 60 * 1000
     }
 }

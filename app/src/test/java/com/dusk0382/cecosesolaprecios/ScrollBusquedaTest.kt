@@ -5,15 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * La política de scroll del catálogo cuando cambia la búsqueda asentada.
- *
- * El caso que la motivó, y que se pierde si alguien la simplifica: el usuario
- * está en el producto 60, busca, y al borrar la búsqueda tiene que volver al 60.
- * Borrar letra por letra no puede saltar a la posición de cada prefijo, y una
- * búsqueda restaurada después de morir el proceso no puede pisar el punto de
- * partida con la posición de los resultados.
- */
+/** Scroll al cambiar la búsqueda asentada; proceso muerto no pisa la posición previa. */
 class ScrollBusquedaTest {
 
     @Test
@@ -54,9 +46,7 @@ class ScrollBusquedaTest {
 
     @Test
     fun `una busqueda restaurada no se pisa con la posicion de los resultados`() {
-        // Proceso muerto con una búsqueda activa: el ViewModel arranca en "" y la
-        // consulta guardada vuelve después. La posición previa ya existe y no se
-        // puede reemplazar por el índice de los resultados restaurados.
+        // Proceso muerto: la posición previa ya existe y no se pisa con resultados.
         val decision = decidirScrollBusqueda(
             consultaAnterior = "",
             consultaNueva = "leche",

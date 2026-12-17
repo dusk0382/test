@@ -13,11 +13,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-/**
- * Esquemas completos con pares de rol. El modo oscuro usa un neutro profundo
- * con pasos claros de contenedor y naranja vivo como primario. El terciario es
- * ámbar cálido para que toda la interfaz sea de la misma familia.
- */
+/** Esquemas completos con pares de rol; oscuro neutro, primario naranja vivo, terciario ámbar. */
 private val EsquemaClaro = lightColorScheme(
     primary = Color(Paleta.NaranjaMarca),
     onPrimary = Color(Paleta.TintaSobreMarca),
@@ -151,11 +147,7 @@ private val ColoresPrecioOscuro = ColoresPrecio(
 
 val LocalColoresPrecio = staticCompositionLocalOf { ColoresPrecioClaro }
 
-/**
- * Plato de imagen claro en ambos temas: las fotos de producto vienen sobre
- * fondo blanco y el plato las funde con la tarjeta en lugar de dejar un borde
- * duro. La tinta de los controles sobre la imagen es oscura.
- */
+/** Plato claro en ambos temas: las fotos vienen sobre blanco y se funden con la tarjeta. */
 val PlatoImagen: Color = Color(Paleta.PlatoImagen)
 val TintaSobrePlato: Color = Color(Paleta.TintaSobrePlato)
 

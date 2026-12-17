@@ -36,10 +36,7 @@ internal fun SeccionAjustes(titulo: String) {
     )
 }
 
-/**
- * Fila de ajustes plana, como la lista de la referencia: badge tonal con icono,
- * título y resumen en dos líneas, sin tarjeta ni chevron. Toda la fila es el botón.
- */
+/** Fila plana: badge tonal, título y subtítulo; toda la fila es clickable. */
 @Composable
 internal fun FilaAjuste(
     titulo: String,

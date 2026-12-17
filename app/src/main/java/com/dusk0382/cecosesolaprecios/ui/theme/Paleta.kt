@@ -1,14 +1,8 @@
 package com.dusk0382.cecosesolaprecios.ui.theme
 
 /**
- * Paleta explícita en hex puro y sin dependencias de Compose.
- *
- * Separada de `Color.kt` para que `TemaContrasteTest` calcule los ratios WCAG en
- * la JVM sin arrastrar `androidx.compose.ui.graphics.Color`.
- *
- * El esquema parte del naranja de marca con tonos cálidos en claro y un neutro
- * profundo (no marrón barro) en oscuro. Terciario ámbar cálido: toda la paleta
- * acompaña al naranja de marca y el escáner usa el primario vivo.
+ * Paleta en hex puro sin Compose para que `TemaContrasteTest` calcule WCAG en JVM.
+ * Naranja de marca con neutro cálido oscuro y terciario ámbar.
  */
 internal object Paleta {
 

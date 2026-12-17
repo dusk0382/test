@@ -13,14 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * El catálogo no trae taxonomía usable (ver KDoc de `Rubros.kt`), así que la
- * clasificación es nuestra y por eso se mide: si el vocabulario se rompe o alguien
- * reordena las reglas, CI avisa acá y no en el teléfono.
- *
- * Estos números salen de los fixtures reales; los umbrales son un piso, no el
- * resultado exacto, para que el test no se caiga por un producto nuevo.
- */
+/** Clasificación propia medida con fixtures reales; umbrales como piso para productos nuevos. */
 class RubrosTest {
 
     private val json = Json {
@@ -70,8 +63,7 @@ class RubrosTest {
     @Test
     fun `ningun rubro se come el catalogo`() {
         val (total, conteo, _) = cobertura()
-        // Si una regla se vuelve demasiado amplia, el catalogo colapsa en un rubro y
-        // el selector de filtros deja de servir. El mas grande medido es ~26%.
+        // Regla demasiado amplia colapsa el selector; el mayor medido es ~26%.
         val mayor = conteo.maxByOrNull { it.value }!!
         assertTrue(
             "'${mayor.key.etiqueta}' concentra ${mayor.value} de $total",
@@ -100,11 +92,7 @@ class RubrosTest {
 
     @Test
     fun `falsos positivos que la medicion encontro siguen corregidos`() {
-        // Cada uno de estos estuvo mal en alguna version de las reglas, y la causa
-        // siempre fue la misma: alternativas sin limite de palabra y sin plural.
-        // "perro" metia el pan de hot dog en Mascotas; "tornillo" metia la pasta
-        // corta en Ferreteria; "crema" metia la leche descremada en Bebidas y
-        // "crema dental" fuera de Limpieza; "pasta" metia "pasta dental" en Despensa.
+        // Cada caso estuvo mal por alternativas sin límite de palabra ni plural.
         val casos: List<Triple<String, List<String>, Rubro>> = listOf(
             Triple("Pan de Perros Caliente", emptyList(), Rubro.PANADERIA),
             Triple("Pasta Especial Corta Tornillo", emptyList(), Rubro.DESPENSA),
@@ -124,11 +112,10 @@ class RubrosTest {
 
     @Test
     fun `el tag amplio no manda sobre el nombre`() {
-        // "viveres", "hogar", "aseo" y "secundario" son canastas o banderas operativas:
-        // si mandaran, la limpieza y las bebidas caerian en Despensa (medido: 90% -> 67%).
+        // Tags amplios u operativos no mandan: caerían limpieza y bebidas en Despensa.
         assertEquals(Rubro.LIMPIEZA_Y_ASEO, rubroDe("Jabon en polvo", listOf("viveres", "hogar")))
         assertEquals(Rubro.OTROS, rubroDe("Nombre sin vocabulario", listOf("viveres", "secundario", "prioridad", "upc")))
-        // El tag especifico si resuelve lo que el nombre no dice (marcas sueltas).
+        // Tag específico sí resuelve marcas sueltas.
         assertEquals(Rubro.DESPENSA, rubroDe("Rikesa", listOf("cereales")))
     }
 
@@ -148,7 +135,7 @@ class RubrosTest {
     fun `nombres en mayusculas se muestran en sentence case y los mixtos no se tocan`() {
         assertEquals("Abono liquido", formatearNombreProducto("ABONO LIQUIDO"))
         assertEquals("Aceite de oliva", formatearNombreProducto("ACEITE   DE OLIVA"))
-        // Mixto: no se toca (no destrozamos marcas ni siglas).
+        // Mixto no se toca (marcas/siglas).
         assertEquals("Galleta Maria Puig", formatearNombreProducto("Galleta Maria Puig"))
         assertEquals("aceite de oliva extra virgen capri 250 cm3", formatearNombreProducto("aceite de oliva extra virgen capri 250 cm3"))
         assertEquals("", formatearNombreProducto("   "))

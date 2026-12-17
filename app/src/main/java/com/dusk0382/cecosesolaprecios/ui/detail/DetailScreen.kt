@@ -66,20 +66,11 @@ fun DetailScreen(
     val qty by vm.cantidadEnCarrito.collectAsStateWithLifecycle()
 
     Scaffold(
-        // El Scaffold de MainActivity ya aplicó los insets del sistema; sin esto
-        // el status bar se suma dos veces y el contenido queda un status bar más abajo.
+        // MainActivity ya aplicó los insets; sin esto el status bar se suma dos veces.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
-                // Por lo mismo: el app bar no debe volver a reservar la barra de estado.
                 windowInsets = WindowInsets(0, 0, 0, 0),
-                // Sin `take(30)`: cortaba el nombre a mitad de palabra y con
-                // `maxLines = 1` sin `overflow` el texto se recortaba a media
-                // palabra sin ninguna señal de que siguiera. `maxLines` solo sin
-                // `overflow` usa Clip, que es indistinguible de un bug de render.
-                // Esto ya se intentó arreglar una vez y el cambio no aplicó: el
-                // texto era posicional, no `text = `, así que el replace no
-                // encontró nada. Con assert esta vez.
                 title = {
                     Text(
                         text = p?.let { formatearNombreProducto(it.nombre) }.orEmpty(),
@@ -95,14 +86,9 @@ fun DetailScreen(
                     IconButton({ vm.toggleFavorite() }) {
                         Icon(
                             if (fav) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            // La etiqueta dice qué hace el botón, no qué es. Con
-                            // "Favorito" fijo, quien usa TalkBack oía lo mismo
-                            // estando o no el producto en favoritos, igual que en
-                            // la tarjeta.
+                            // La etiqueta dice qué hace, no qué es (TalkBack).
                             contentDescription = if (fav) "Quitar de favoritos"
                             else "Agregar a favoritos",
-                            // El acento de precio está reservado al precio (§5);
-                            // el relleno del corazón ya distingue el estado.
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -110,8 +96,6 @@ fun DetailScreen(
             )
         },
     ) { insets ->
-        // Antes: `p ?: return@Scaffold`, que pintaba absolutamente nada. Ahora
-        // cada caso dice qué está pasando.
         val prod = p
         if (prod == null) {
             Column(
@@ -146,8 +130,7 @@ fun DetailScreen(
             ) {
                 AsyncImage(
                     model = prod.imagenUrl ?: prod.imagenGrandeUrl,
-                    // El nombre está abajo como texto. Con descripción en la imagen,
-                    // TalkBack lo anuncia dos veces seguidas.
+                    // El nombre está abajo; describir la imagen lo duplicaría en TalkBack.
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier

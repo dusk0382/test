@@ -22,7 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 
-/** Estado vacío con salida: badge en color de marca, explicación corta y acción. */
+/** Estado vacío con icono, explicación y acción. */
 @Composable
 fun EstadoVacio(
     icono: ImageVector,

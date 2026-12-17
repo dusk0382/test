@@ -9,9 +9,8 @@ import androidx.compose.ui.unit.sp
 import com.dusk0382.cecosesolaprecios.R
 
 /**
- * Google Sans Flex en cuatro pesos estáticos. Empaquetar los TTF instanciados
- * (272 KB en total) evita cargar la variable completa de 1.3 MB en un Helio G25.
- * La escala conserva los tamaños M3 y usa tamaño + peso para la jerarquía.
+ * Google Sans Flex en cuatro pesos estáticos (272 KB) en vez de la variable de
+ * 1.3 MB, por memoria en gama baja; escala M3 con tamaño + peso para jerarquía.
  */
 private val GoogleSansFlex = FontFamily(
     Font(R.font.google_sans_flex_regular, FontWeight.Normal),
@@ -49,11 +48,7 @@ val Typography = Typography(
     labelSmall = gsf(11, 16, FontWeight.Medium),
 )
 
-/**
- * Precio con cifras tabulares: en una grilla los precios quedan alineados por
- * dígito y se comparan de un vistazo. `tnum` no cambia el ancho del texto en
- * columnas de distinto largo, que es justo lo que hace ruidosa una lista de precios.
- */
+/** Precio con cifras tabulares para alinear y comparar en grilla. */
 val PrecioDetalle: TextStyle = Typography.headlineMedium.copy(fontFeatureSettings = "tnum")
 
 /** Precio en tarjeta: cifra protagonista con tabulares para comparar de un vistazo. */

@@ -17,19 +17,8 @@ import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 
 /**
- * Fila etiqueta → valor (ajustes y detalle). Unificada aquí porque existía
- * duplicada con dos layouts distintos (DESIGN.md §8.1).
- *
- * **El valor necesita un tope de ancho.** En un `Row`, los hijos sin peso se
- * miden primero con el ancho disponible completo, y el peso se reparte con lo que
- * sobra. La etiqueta tenía `weight(1f)` y el valor no tenía ninguna restricción,
- * así que un valor largo —la lista de ferias: "Feria Del Centro, Feria de Ruiz
- * Pineda, Feria del Este, Santa Cruz"— se llevaba la fila entera y a la etiqueta
- * le quedaba el ancho de un carácter. "Ferias" se dibujaba apilada en vertical,
- * una letra por renglón. En un screenshot se veía como "F e r i a s".
- *
- * Con el tope, los valores cortos siguen en una línea sin robarle espacio a la
- * etiqueta, y los largos se envuelven dentro de su caja en vez de aplastarla.
+ * El valor necesita tope de ancho: en un Row el hijo sin peso se mide primero con
+ * todo el espacio y aplasta la etiqueta que tiene `weight(1f)`.
  */
 private val AnchoMaximoValor = 200.dp
 
@@ -63,11 +52,7 @@ fun FilaDato(
     }
 }
 
-/**
- * Etiqueta arriba y valor abajo, a ancho completo. Para valores largos —la lista
- * de ferias— donde la fila etiqueta|valor obliga a envolver el valor contra el
- * borde derecho y se lee mal.
- */
+/** Etiqueta arriba y valor abajo para valores largos (ferias). */
 @Composable
 fun FilaDatoBloque(
     etiqueta: String,

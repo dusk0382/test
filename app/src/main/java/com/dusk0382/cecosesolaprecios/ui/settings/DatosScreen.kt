@@ -95,10 +95,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Refresco manual: el mirror primero (rápido) y el enriquecimiento se encola
-     * como worker. El `finally` libera el botón aunque falle el encolado.
-     */
+    /** Refresco manual: mirror y enrich en worker; finally libera el botón. */
     fun verificar() {
         if (_estado.value.verificando) return
         _estado.update { it.copy(verificando = true, mensaje = null) }
@@ -126,10 +123,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Borra el enriquecimiento y lo vuelve a encolar. El guard evita dos borrados
-     * simultáneos si se toca dos veces antes de recomponer.
-     */
+    /** Borra enriquecimiento y re-encola; el guard evita doble toque simultáneo. */
     fun reconstruir() {
         if (_estado.value.reconstruyendo) return
         _estado.update { it.copy(reconstruyendo = true, mensaje = null) }

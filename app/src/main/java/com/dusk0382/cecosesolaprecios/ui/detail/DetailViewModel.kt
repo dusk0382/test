@@ -23,18 +23,8 @@ class DetailViewModel @Inject constructor(
     private val id: Long = checkNotNull(savedStateHandle["productId"])
 
     /**
-     * Estado del producto con **tres** casos, no dos.
-     *
-     * Antes `producto: StateFlow<ProductEntity?>` usaba `null` para dos cosas
-     * distintas: "Room todavía no emitió" y "no existe ese producto". La primera
-     * emisión de Room es una consulta asíncrona sobre 518 filas, así que
-     * **en cada apertura del detalle** la pantalla se quedaba un frame en blanco
-     * con el título "Producto" antes de aparecer el contenido. Y si la fila
-     * faltara, el resultado era un hueco permanente sin mensaje ni salida, sin
-     * forma de distinguir "todavía no sé" de "no existe".
-     *
-     * `onStart` emite [Cargando] antes de la primera emisión de Room, así que los
-     * tres estados quedan separados sin esperar un timeout para adivinar.
+     * Tres estados separados (Cargando/NoEncontrado/Listo); `onStart` emite
+     * [Cargando] antes de la primera emisión asíncrona de Room.
      */
     val estado: StateFlow<EstadoDetalle> = repo.byIdFlow(id)
         .map { producto ->
@@ -46,7 +36,7 @@ class DetailViewModel @Inject constructor(
     val esFavorito: StateFlow<Boolean> = repo.isFavoriteFlow(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    /** El DAO devuelve Int? (sin fila = no está en el carrito) → 0 para la UI. */
+    /** El DAO devuelve Int? (sin fila) -> 0 para la UI. */
     val cantidadEnCarrito: StateFlow<Int> = repo.cartQuantityFlow(id)
         .map { it ?: 0 }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
@@ -56,13 +46,12 @@ class DetailViewModel @Inject constructor(
     fun setQuantity(q: Int) = viewModelScope.launch { repo.setQuantity(id, q) }
 }
 
-/** Los tres estados posibles de la ficha. Ver [DetailViewModel.estado]. */
+/** Estados posibles de la ficha. */
 sealed interface EstadoDetalle {
-    /** Room todavía no emitió. Se ve un spinner, no un hueco. */
+    /** Room todavía no emitió. */
     data object Cargando : EstadoDetalle
 
-    /** La fila no existe. Hoy no es alcanzable (no se borran productos), pero si
-     *  se alcanzara tiene que decirselo al usuario en vez de dejar un hueco. */
+    /** La fila no existe; se avisa en vez de dejar un hueco. */
     data object NoEncontrado : EstadoDetalle
 
     data class Listo(val producto: ProductEntity) : EstadoDetalle

@@ -12,29 +12,23 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 
-/**
- * Clientes HTTP con kotlinx-serialization puro (sin Retrofit):
- * dos endpoints no justifican la dependencia, y el plugin de serialization
- * genera los adapters (amigable con R8 — nada de reflexión).
- */
+/** Clientes HTTP con kotlinx-serialization puro, sin Retrofit. */
 class HttpClients(context: Context, val jsonFormat: Json) {
 
     /** Cache HTTP en disco, compartida por mirror e imágenes (Coil usa `fast`). */
     private val cacheHttp = Cache(context.cacheDir.resolve("http_cache"), 32L * 1024 * 1024)
 
-    /** Rápido (CDN de GitHub). */
+    /** Cliente rápido para mirror e imágenes. */
     val fast = OkHttpClient.Builder()
         .cache(cacheHttp)
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(20, TimeUnit.SECONDS)
-        // Sin callTimeout una conexión medio abierta se queda colgada hasta el
-        // tope de 10 min de WorkManager, sin cancelación posible.
+        // Sin callTimeout, una conexión colgada espera los 10 min de WorkManager.
         .callTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .build()
 
-    /** La API oficial tarda 7–40s en responder; timeouts largos y sin reintentos
-     *  agresivos para no martillearla. */
+    /** La API oficial tarda 7–40 s; sin reintentos agresivos. */
     val slow: OkHttpClient = fast.newBuilder()
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
@@ -43,11 +37,7 @@ class HttpClients(context: Context, val jsonFormat: Json) {
         .build()
 }
 
-/**
- * Error HTTP con el código a la vista, para que el worker pueda distinguir un
- * fallo reintentable (5xx, red) de uno permanente (404: el repo del mirror se
- * renombró o se borró, y reintentar cada 6 h no lo va a arreglar nunca).
- */
+/** Código HTTP visible para que el worker distinga 5xx/red de 404 permanente. */
 class HttpStatusException(val code: Int, val url: String) :
     java.io.IOException("HTTP $code en $url")
 
@@ -70,12 +60,7 @@ class RepoApi(private val client: HttpClients) {
 
 class OfficialApi(private val client: HttpClients) {
 
-    /** Devuelve el JSON string interno (`data.downloadFile`).
-     *
-     *  Antes devolvía `null` tanto para un 500 como para un payload roto, y el
-     *  worker reportaba `Result.success()` en los dos casos: un cambio de schema
-     *  quedaba registrado como una sincronización exitosa. Ahora lanza, y quien
-     *  decide si reintentar es el worker. */
+    /** Devuelve `data.downloadFile`; lanza si falla y el worker decide si reintentar. */
     fun downloadFile(): String {
         val body = GraphQL_BODY.toRequestBody("application/json".toMediaType())
         val request = Request.Builder().url(URL).post(body).build()

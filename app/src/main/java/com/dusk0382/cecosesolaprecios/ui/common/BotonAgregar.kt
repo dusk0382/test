@@ -19,10 +19,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 
-/**
- * Botón de agregar al carrito: ancho completo, alargado y debajo del precio.
- * Reemplaza el botón circular de la tarjeta y unifica la acción con el detalle.
- */
+/** Botón de agregar al carrito, ancho completo, compartido entre tarjeta y detalle. */
 @Composable
 fun BotonAgregar(
     onClick: () -> Unit,

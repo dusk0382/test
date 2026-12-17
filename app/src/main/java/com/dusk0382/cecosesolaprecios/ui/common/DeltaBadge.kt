@@ -20,13 +20,8 @@ import com.dusk0382.cecosesolaprecios.ui.theme.LocalColoresPrecio
 import kotlin.math.abs
 
 /**
- * Variación de precio. **Ambos montos deben estar en la misma moneda**: se le
- * pasan los valores CEC (no Bs) porque el precio anterior solo existe en CEC —
- * mezclar Bs actual con CEC anterior daría un porcentaje inventado.
- * Si falta cualquiera de los dos, no se pinta nada (producto sin enriquecer).
- *
- * Vectores propios (ic_trending_*): material-icons-extended costaría ~10MB por
- * dos flechas en un APK que queremos chico.
+ * Variación de precio; ambos montos en la misma moneda (CEC, no Bs).
+ * Sin alguno de los dos no se pinta (producto sin enriquecer).
  */
 @Composable
 fun DeltaBadge(
@@ -38,20 +33,16 @@ fun DeltaBadge(
     if (anterior <= 0.0 || actual == anterior) return
 
     val subio = actual > anterior
-    // La dirección ya la dan la flecha y el signo del texto: el porcentaje es
-    // una magnitud. Sin `abs`, una bajada produce "−−90%" y TalkBack lee
-    // "Bajó -90 por ciento".
+    // `abs`: dirección la da flecha/signo; sin esto una bajada da "−−90%".
     val pct = abs(((actual - anterior) / anterior * 100).toInt())
     if (pct == 0) return
 
-    // Los colores vienen del tema (CompositionLocal), no de isSystemInDarkTheme:
-    // con tema manual en "Oscuro" y SO en claro, mirar el SO pintaba al revés.
+    // Color del tema (CompositionLocal), no de isSystemInDarkTheme: el tema es manual.
     val colores = LocalColoresPrecio.current
     val tint = if (subio) colores.sube else colores.baja
 
     Row(
-        // Una sola frase para el lector: sin esto lee "+5%" como símbolos
-        // sueltos. El texto visual no cambia.
+        // Una sola frase para TalkBack: sin esto lee "+5%" como símbolos sueltos.
         modifier = modifier.clearAndSetSemantics {
             contentDescription = if (subio) "Subió $pct por ciento" else "Bajó $pct por ciento"
         },

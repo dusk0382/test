@@ -91,11 +91,7 @@ private const val TAG = "CecoScanner"
 
 /**
  * Escáner EAN-13 / EAN-8 / UPC-A con CameraX + ML Kit bundled (offline, sin Play
- * Services). Decisiones de rendimiento para el Helio G25:
- *  - Análisis a 720p: sobra para leer un código y es lo que más CPU consume.
- *  - STRATEGY_KEEP_ONLY_LATEST: si no alcanza el ritmo, los frames se descartan.
- *  - Este scanner se usa en la feria: si el código no está catalogado, la UI
- *    ofrece buscar por el número en vez de dejar al usuario en un callejón.
+ * Services). Análisis a 720p y KEEP_ONLY_LATEST por CPU en gama baja.
  */
 @HiltViewModel
 class ScannerViewModel @Inject constructor(
@@ -107,17 +103,7 @@ class ScannerViewModel @Inject constructor(
     private val _resultado = MutableStateFlow<ScanResult?>(null)
     val resultado: StateFlow<ScanResult?> = _resultado.asStateFlow()
 
-    /**
-     * true entre que se detecta un código y se resuelve la consulta en Room.
-     *
-     * Antes era un `@Volatile private var` que solo se reseteaba en
-     * `reiniciar()`, un método que **no se llamaba desde ningún lado**. El escáner
-     * quedaba de un solo uso por sesión: después del primer barcode, todos los
-     * frames siguientes se descartaban en silencio y no había ni error ni
-     * movimiento en pantalla que explicara por qué. Ahora es estado observable
-     * (para poder mostrar "Buscando el producto…") y se libera en [consumido],
-     * que es donde la UI se hace cargo del resultado.
-     */
+    /** true entre detectar código y resolver Room; observable para mostrar "Buscando…". */
     private val _buscando = MutableStateFlow(false)
     val buscando: StateFlow<Boolean> = _buscando.asStateFlow()
 
@@ -132,19 +118,15 @@ class ScannerViewModel @Inject constructor(
             try {
                 _resultado.value = ScanResult(repo.byBarcode(codigo), codigo)
             } catch (e: Exception) {
-                // Sin este try el error subía al handler por defecto: proceso
-                // muerto, y `buscando` quedaba en true para siempre.
+                // Sin try, el error mata el proceso y `buscando` queda true.
                 Log.e(TAG, "byBarcode($codigo) falló: ${e.message}", e)
             } finally {
-                // Si la consulta falla, el cerrojo se libera igual para que el
-                // usuario pueda intentar con otro código en vez de quedarse con
-                // un escáner que ya no responde.
+                // finally libera el cerrojo aunque la consulta falle.
                 _buscando.value = false
             }
         }
     }
 
-    /** Lo llama la UI cuando ya hizo cargo del resultado. */
     fun consumido() {
         _resultado.value = null
     }
@@ -160,9 +142,7 @@ fun ScannerScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    // `shouldShowRequestPermissionRationale` pide un Activity, y LocalContext
-    // devuelve Context aunque en la practica sea la Activity. Sin desenvolver el
-    // ContextWrapper, el chequeo de denegacion permanente no compila.
+    // shouldShowRequestPermissionRationale pide Activity; LocalContext es ContextWrapper.
     val activity = remember(context) { context.findActivity() }
 
     fun permisoConcedido() =
@@ -170,9 +150,7 @@ fun ScannerScreen(
             PackageManager.PERMISSION_GRANTED
 
     var permiso by remember { mutableStateOf(permisoConcedido()) }
-    // Si ya se pidió una vez y el sistema ya no muestra el diálogo, el permiso
-    // quedó denegado de forma permanente: volver a pedirlo no hace nada y hay que
-    // mandar a Ajustes del sistema.
+    // Denegado permanente: pedir otra vez no muestra diálogo; hay que ir a Ajustes.
     var yaPedido by rememberSaveable { mutableStateOf(false) }
     var denegadoPermanente by remember { mutableStateOf(false) }
 
@@ -182,9 +160,7 @@ fun ScannerScreen(
         permiso = concedido
         yaPedido = true
         if (!concedido) {
-            // `activity` puede ser null si la pantalla vive en un Service o un
-            // Context de pruebas; sin Activity no se puede preguntar, y se asume
-            // que NO es permanente para que al menos se pueda volver a pedir.
+            // Sin Activity no se puede consultar; se asume no permanente para reintentar.
             denegadoPermanente = activity != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(
                     activity,
@@ -193,10 +169,7 @@ fun ScannerScreen(
         }
     }
 
-    // El permiso se re-chequea al volver al primer plano. Antes se calculaba una
-    // sola vez en un remember{}, así que si el usuario lo daba en Ajustes del
-    // sistema y volvía, la pantalla seguía diciendo que faltaba: la única forma de
-    // recuperar era matar el proceso.
+    // Re-chequea permiso al volver al primer plano (puede concederse en Ajustes).
     DisposableEffect(lifecycleOwner) {
         val observador = LifecycleEventObserver { _, evento ->
             if (evento == Lifecycle.Event.ON_RESUME) permiso = permisoConcedido()
@@ -213,18 +186,14 @@ fun ScannerScreen(
     val buscando by vm.buscando.collectAsStateWithLifecycle()
     LaunchedEffect(resultado) {
         val r = resultado ?: return@LaunchedEffect
-        // El cerrojo del ViewModel se libera acá, que es donde se consume el
-        // resultado. Antes solo se reseteaba en `reiniciar()`, que no se llamaba
-        // desde ningún lado: el escáner quedaba de un solo uso por sesión.
+
         vm.consumido()
         val producto = r.producto
         if (producto != null) onFound(producto.localId) else onNotFound(r.codigo)
     }
 
     var estadoCamera by remember { mutableStateOf<EstadoCamera>(EstadoCamera.Vinculando) }
-    // La linterna solo se puede ofrecer cuando ya hay una cámara vinculada y
-    // esa cámara reporta flash. Se guarda el Camera de CameraX, no el
-    // CameraControl: el control se pide en cada toque y sobrevive a los rebind.
+    // Se guarda Camera (no CameraControl) porque sobrevive a rebind; linterna exige flash.
     var camara by remember { mutableStateOf<Camera?>(null) }
     var linterna by remember { mutableStateOf(false) }
     var tieneLinterna by remember { mutableStateOf(false) }
@@ -240,9 +209,7 @@ fun ScannerScreen(
                 onCamera = {
                     camara = it
                     tieneLinterna = it.cameraInfo.hasFlashUnit()
-                    // Una cámara recién vinculada arranca con el torch apagado:
-                    // si el permiso se revocó y volvió a concederse, el estado
-                    // viejo del botón mentiría.
+                    // Cámara nueva arranca con torch apagado.
                     linterna = false
                 },
             )
@@ -382,7 +349,7 @@ fun ScannerScreen(
                 Button(
                     onClick = {
                         if (denegadoPermanente) {
-                            // El sistema no va a mostrar otro diálogo: al ajuste del SO.
+                            // El sistema ya no mostrará diálogo: ir a Ajustes.
                             context.startActivity(
                                 Intent(
                                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -414,8 +381,7 @@ fun ScannerScreen(
                 }
             }
         }
-        // La salida va fuera del if: con el permiso denegado o sin cámara la
-        // pantalla igual necesita un cierre visible, no solo el back del sistema.
+        // Salida fuera del if: siempre hace falta un cierre visible.
         Surface(
             shape = MaterialTheme.shapes.extraLarge,
             color = MaterialTheme.colorScheme.inverseSurface,
@@ -451,8 +417,7 @@ private fun CameraAnalyzer(
         )
     }
 
-    // setAnalyzer exige un Executor; el main executor mantiene el orden con la UI
-    // y el trabajo pesado real (ML Kit) corre en su propio executor interno.
+    // setAnalyzer exige Executor; main mantiene orden con UI y ML Kit usa el suyo.
     val executor = remember(context) { ContextCompat.getMainExecutor(context) }
 
     DisposableEffect(Unit) {
@@ -466,32 +431,17 @@ private fun CameraAnalyzer(
     )
 }
 
-/**
- * Estado de la cámara. Se reporta a la UI en vez de tragarse los errores: antes,
- * si el bind fallaba, `runCatching` descartaba la excepción y `previewView.tag`
- * ya estaba puesto, así que la pantalla quedaba en negro para siempre con el
- * texto "Apunta al código de barras" y sin explicación ni reintento. Con
- * `required="false"` en el manifest la app se instala en equipos sin cámara, y
- * ahí `DEFAULT_BACK_CAMERA` no se puede satisfacer.
- */
+/** Estado de cámara reportado a UI; Error explica el bind fallido al usuario. */
 sealed interface EstadoCamera {
     data object Vinculando : EstadoCamera
     data object Lista : EstadoCamera
 
-    /** `mensaje` va a la UI: "no se encontró cámara" no es un detalle de log. */
     data class Error(val mensaje: String) : EstadoCamera
 }
 
 /**
- * Vincula Preview + ImageAnalysis al ciclo de vida del PreviewView.
- *
- * Se hace en `update` (no en `LaunchedEffect`) para que el UseCase siempre apunte
- * al PreviewView ya adjunto a la composición y no se fugue tras un recompose.
- *
- * El marcador de "ya vinculado" es un campo del companion, **no** `tag` de la
- * vista: el `tag` se escribía antes de `future.get()`, así que la guarda
- * significaba "se intentó" y no "funcionó", y cualquier fallo posterior dejaba la
- * vista en un estado donde ya no se podía reintentar.
+ * Vincula Preview + ImageAnalysis en `update` para que apunten al PreviewView ya
+ * adjunto; `isVinculado` solo pasa a true tras bind exitoso.
  */
 private fun bindCamera(
     previewView: PreviewView,
@@ -511,8 +461,7 @@ private fun bindCamera(
             val provider = future.get()
             val lifecycleOwner = previewView.findViewTreeLifecycleOwner()
             if (lifecycleOwner == null) {
-                // Sin owner no hay contra qué registrar el caso de uso: se marca
-                // como no vinculado para que un recompose pueda reintentar.
+                // Sin owner no hay ciclo de vida: marcar no vinculado para reintentar.
                 previewView.isVinculado = false
                 onEstado(EstadoCamera.Error("La vista de cámara todavía no está asociada a una pantalla."))
                 return@addListener
@@ -552,7 +501,7 @@ private fun bindCamera(
                                 .addOnSuccessListener { codes ->
                                     onCode(codes.firstOrNull { !it.rawValue.isNullOrBlank() }?.rawValue)
                                 }
-                                // El frame tiene que seguir vivo mientras ML Kit lo lee.
+                                // El frame sigue vivo mientras ML Kit lo lee.
                                 .addOnCompleteListener { proxy.close() }
                         } catch (e: Exception) {
                             Log.w(TAG, "fallo analizando un frame: ${e.message}", e)
@@ -581,27 +530,14 @@ private fun bindCamera(
     }, executor)
 }
 
-/**
- * Marcador de "la cámara quedó vinculada".
- *
- * Sigue en el `tag` de la vista —es el lugar idiomático para estado por vista en
- * Android, y `PreviewView` no lo usa— pero lo que cambió **no es el mecanismo sino
- * el valor y el momento**: antes guardaba el `ListenableFuture`, puesto *antes*
- * de `future.get()`, así que la guarda de "ya vinculado" significaba "se intentó"
- * y cualquier fallo posterior dejaba la vista sin forma de reintentar. Ahora es un
- * booleano que solo se pone en `true` cuando el bind terminó bien, y vuelve a
- * `false` en cada fallo para que un recompose reintente.
- */
+/** Marcador en tag de PreviewView: true solo tras bind exitoso; false en fallo. */
 private var PreviewView.isVinculado: Boolean
     get() = this.tag as? Boolean ?: false
     set(value) {
         this.tag = value
     }
 
-/**
- * Desenvuelve un [Context] hasta encontrar la Activity que lo contiene.
- * `LocalContext.current` en una pantalla es un ContextWrapper, no la Activity.
- */
+/** Desenvuelve ContextWrapper hasta Activity; LocalContext no es Activity directa. */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

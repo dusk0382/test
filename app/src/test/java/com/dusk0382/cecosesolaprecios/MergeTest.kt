@@ -39,8 +39,8 @@ class MergeTest {
         assertEquals("ambas", f.fuente)
         assertEquals("7591082000307", f.barcode)
         assertEquals("confiteria", f.categoria)
-        assertEquals(1365.0, f.precioBs, 0.001) // canónica sigue siendo el mirror
-        assertEquals(0.9, f.precioAnteriorCec!!, 0.001) // el % se calcula CEC↔CEC
+        assertEquals(1365.0, f.precioBs, 0.001) // Bs canónico del mirror
+        assertEquals(0.9, f.precioAnteriorCec!!, 0.001) // delta en CEC
     }
 
     @Test
@@ -52,8 +52,7 @@ class MergeTest {
         )
         assertEquals(1, filas.size)
         assertEquals("api", filas[0].fuente)
-        // Sin tasa oficial no se inventa un precio en Bs. Antes era `precioCec * 1.0`,
-        // que pintaba "Bs 1,68" para 1,68 CEC: 500 veces menor al real.
+        // Sin tasa no se inventa Bs; precioCec * 1.0 daba 500x menos.
         assertEquals(0.0, filas[0].precioBs, 0.001)
         assertNull(filas[0].repoId)
     }
@@ -78,7 +77,7 @@ class MergeTest {
         val f = filas[0]
         assertEquals(11L, f.localId)
         assertEquals("api", f.fuente)
-        // Sin repoId no hay precio de mirror: se deriva de precioCec * tasa.
+        // Sin repoId: CEC * tasa.
         assertEquals(1.5 * 800.0, f.precioBs, 0.001)
     }
 
@@ -124,21 +123,14 @@ class MergeTest {
         )
         val filas = MergeEngine.filasDesdeRepo(dto, listOf(enriquecida))
         assertEquals(1, filas.size)
-        // el bug del proyecto viejo (replaceAll) se pagaba con favoritos huérfanos:
+        // Conserva localId para no dejar favoritos huérfanos.
         assertEquals(3L, filas[0].localId)
         assertEquals("B123", filas[0].barcode)
         assertEquals(6510.0, filas[0].precioBs, 0.001)
         assertEquals("55", filas[0].apiId)
     }
 
-    /**
-     * El medio hermano del bug de `replaceAll`: el mirror real tiene 18 grupos de
-     * nombres duplicados (42 productos), uno con el mismo nombre a distinto precio.
-     * Cuando el scraper agrega un id nuevo para un nombre que ya existe, el
-     * fallback por nombre reescribía la fila existente: el `repoId` viejo quedaba
-     * huérfano y el producto desaparecía para siempre (el sync siguiente ni lo
-     * intentaba, porque `fecha_actualizacion` ya estaba guardada).
-     */
+    /** Nombres repetidos con id nuevo: el fallback por nombre no debe robar la fila con repoId. */
     @Test
     fun `un nombre repetido no roba la fila del producto que ya tiene repoId`() {
         val existente = ProductEntity(
@@ -159,19 +151,15 @@ class MergeTest {
         )
         val filas = MergeEngine.filasDesdeRepo(dto, listOf(existente))
 
-        // El repoId conocido se actualiza sobre la fila existente...
         val actualizada = filas.first { it.repoId == "138" }
         assertEquals(1L, actualizada.localId)
         assertEquals(105.0, actualizada.precioBs, 0.001)
-        // ...y el nuevo entra como fila nueva, sin pisar la anterior.
         val nueva = filas.first { it.repoId == "392" }
         assertEquals(0L, nueva.localId) // 0 = sin asignar todavía, la asigna Room
         assertEquals(110.0, nueva.precioBs, 0.001)
     }
 
-    /** El caso que el fallback por nombre sí debe resolver: un renglón que la API
-     *  trajo primero (sin repoId) y que después aparece en el mirror. Se le pega
-     *  el precio al renglón existente en vez de duplicarlo. */
+    /** Fallback por nombre: fila solo-API que luego aparece en el mirror. */
     @Test
     fun `el fallback por nombre si pega una fila que solo vino de la API`() {
         val soloApi = ProductEntity(

@@ -41,22 +41,9 @@ class AppPrefs @Inject constructor(
     private val keyShowDelta = booleanPreferencesKey("show_delta")
 
     /**
-     * Lectura de preferencias que sobrevive a un error transitorio.
-     *
-     * La versión anterior era `catch { emit(default) }` sobre cada flow derivado.
-     * Eso **termina el flow**: emite un valor y completa normalmente. Como
-     * `MainViewModel` lo consume con `stateIn(Eagerly)`, que no lo vuelve a
-     * suscribir, un solo error de lectura dejaba el tema y el toggle de USD
-     * **muertos por el resto de la vida del proceso**: el usuario tocaba "Oscuro",
-     * la escritura iba a disco, y ni la app ni los chips cambiaban. Sin log era
-     * indistinguible de un bug. Convertir un error transitorio en una falla
-     * permanente es lo contrario de lo que `catch` debería hacer.
-     *
-     * El reintento es acotado a propósito: si el archivo está corrupto, reintentar
-     * no lo repara y un reintento infinito en background no termina nunca. En ese
-     * caso cae al `catch`, que al menos deja la app viva con los valores por
-     * defecto — y ahora queda registrado en el log, que antes se lo comía en
-     * silencio.
+     * Sin retry, un error de lectura termina el flow y `stateIn(Eagerly)` no lo
+     * vuelve a suscribir: tema y moneda quedan muertos el resto del proceso.
+     * Reintento acotado; si persiste, defaults logueados.
      */
     private fun lecturas(): Flow<Preferences> = context.dataStore.data
         .retryWhen { causa, intento ->

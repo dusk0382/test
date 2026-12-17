@@ -37,13 +37,10 @@ import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.nav.Dest
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 
-/** Alto total de la barra flotante más un respiro; las listas lo dejan libre al final. */
+/** Alto de la barra más respiro; las listas lo reservan al final. */
 val ReservaBarraFlotante = 112.dp
 
-/**
- * Barra flotante real: la píldora ocupa solo su alto y el contenido sigue visible
- * alrededor. Escáner sobresale del borde superior con el naranja de marca.
- */
+/** Barra flotante; Escáner sobresale arriba con el naranja de marca. */
 @Composable
 fun BarraNavegacionFlotante(
     rutaActual: String?,

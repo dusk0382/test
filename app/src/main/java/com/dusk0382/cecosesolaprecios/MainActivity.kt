@@ -64,18 +64,11 @@ import kotlinx.coroutines.launch
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // El super va PRIMERO y sin excusas: ActivityThread exige que onCreate
-        // desemboque en Activity.onCreate (si no, SuperNotCalledException y la
-        // app muere antes del primer frame).
         super.onCreate(savedInstanceState)
-        // Edge-to-edge explícito (targetSdk 35 lo fuerza igual): sin esta llamada
-        // los iconos de las system bars dependen del default del sistema. La
-        // versión de ComponentActivity maneja ambos barras automaticamente.
+        // TargetSdk 35 fuerza edge-to-edge; llamarlo explícito fija los iconos de system bars.
         enableEdgeToEdge()
         setContent {
-            // El tema y la moneda viven en la Activity: la altura de composición
-            // de arriba (CecosesolaTheme + CompositionLocal) es lo único que
-            // cambia, así que un toggle recompone el árbol una vez, no por frame.
+            // Tema y moneda viven aquí: un toggle recompone el árbol una vez.
             val mainVm: MainViewModel = hiltViewModel()
             val themeMode by mainVm.themeMode.collectAsStateWithLifecycle()
             val textSizeMode by mainVm.textSizeMode.collectAsStateWithLifecycle()
@@ -110,11 +103,8 @@ class MainActivity : ComponentActivity() {
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 /**
- * `mainVm` se pasa desde `setContent` a propósito: Ajustes lo necesita, y si lo
- * pidiera con `hiltViewModel()` resolvería al NavBackStackEntry del AJUSTES en vez
- * de a la Activity, creando una segunda instancia con otros dos suscriptores de
- * DataStore. Con `stateIn(Eagerly)`, eso hacía que la primera composición de
- * Ajustes mostrara los valores por defecto y saltara al guardado.
+ * `mainVm` se pasa desde `setContent`: dentro de `composable()`, `hiltViewModel()`
+ * resolvería al NavBackStackEntry y crearía una segunda instancia de DataStore.
  */
 private fun AppNav(mainVm: MainViewModel) {
     val navController = rememberNavController()
@@ -122,9 +112,7 @@ private fun AppNav(mainVm: MainViewModel) {
     val backStack by navController.currentBackStackEntryAsState()
     val actual = backStack?.destination
 
-    // Hoisted a este nivel (scope de Activity, no de cada entrada del back stack):
-    // el badge, el catálogo y el escáner comparten instancia. Si cada pantalla
-    // creara la suya, el badge del carrito se reiniciaría en cada navegación.
+    // Hoisted a Activity: badge, catálogo y escáner comparten instancia.
     val cartVm: CartViewModel = hiltViewModel()
     val catalogVm: CatalogViewModel = hiltViewModel()
     val cartCount by cartVm.count.collectAsStateWithLifecycle()
@@ -132,7 +120,6 @@ private fun AppNav(mainVm: MainViewModel) {
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
-    // Destinos sin barra inferior: tareas de pantalla completa (DESIGN.md §7).
     val rutaActual = actual?.route
     val barraVisible = rutaActual in destinos.map { it.route }
     val irA: (Dest) -> Unit = { d ->
@@ -155,10 +142,8 @@ private fun AppNav(mainVm: MainViewModel) {
             NavHost(
                 navController = navController,
                 startDestination = Dest.Catalogo.route,
-                // Fade de 150ms al entrar y salir de cada destino (DESIGN.md §5):
-                // da continuidad entre pestañas sin desplazar el contenido, que en
-                // una grilla de 518 productos en un Mali-G52 sale más caro de lo que
-                // aporta. Sin transición el salto de pantalla se lee como un parpadeo.
+                // Fade de 150 ms entre destinos: continuidad sin desplazar la grilla
+                // (caro en gama baja).
                 enterTransition = { fadeIn(tween(150)) },
                 exitTransition = { fadeOut(tween(150)) },
                 popEnterTransition = { fadeIn(tween(150)) },
@@ -190,15 +175,6 @@ private fun AppNav(mainVm: MainViewModel) {
                     DetailScreen(onBack = { navController.popBackStack() })
                 }
                 composable(Routes.AJUSTES) {
-                    // Se pasa el MainViewModel de la Activity en vez de dejar que
-                    // la pantalla pida el suyo con hiltViewModel(): dentro de un
-                    // composable() el owner es el NavBackStackEntry, no la
-                    // Activity, así que eso creaba una **segunda** instancia con
-                    // otros dos suscriptores de DataStore. Con dos instancias y
-                    // `stateIn(Eagerly)`, la primera composición de Ajustes
-                    // arrancaba con los valores por defecto y saltaba al valor
-                    // guardado: con tema oscuro y USD activados se veía el
-                    // parpadeo de "Sistema" y el interruptor apagado.
                     SettingsScreen(
                         onBack = { navController.popBackStack() },
                         onApariencia = { navController.navigate(Routes.APARIENCIA) },
@@ -227,18 +203,14 @@ private fun AppNav(mainVm: MainViewModel) {
                 composable(Routes.ESCANER) {
                     ScannerScreen(
                         onFound = { id ->
-                            // El escáner se saca del back stack: al volver desde el
-                            // detalle el usuario cae en el catálogo, no otra vez en
-                            // la cámara.
+                            // Saca el escáner del back stack: volver del detalle cae en catálogo.
                             navController.navigate(Routes.detalle(id)) {
                                 popUpTo(Routes.ESCANER) { inclusive = true }
                             }
                         },
                         onNotFound = { codigo ->
                             navController.popBackStack()
-                            // Buscar por dígitos del código no puede dar resultados
-                            // (los nombres no contienen el EAN): el snackbar es
-                            // honesto y sugiere el camino que sí funciona.
+                            // Buscar por dígitos del EAN no da resultados: el snackbar sugiere nombre.
                             scope.launch {
                                 snackbarHostState.showSnackbar(
                                     "El código $codigo no está en la lista. Prueba a buscarlo por nombre.",
@@ -251,8 +223,7 @@ private fun AppNav(mainVm: MainViewModel) {
                 }
             }
 
-            // Overlay real: la barra no reserva una franja opaca en el Scaffold;
-            // flota sobre el contenido y solo su píldora tapa lo que cruza debajo.
+            // Overlay real: la barra flota sobre el contenido sin reservar franja en Scaffold.
             AnimatedVisibility(
                 visible = barraVisible,
                 enter = fadeIn(tween(150)) + slideInVertically(animationSpec = tween(150)) { it },

@@ -9,13 +9,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Puertas de formato de precios y fechas.
- *
- * `formatBs` es el único formateador de dinero de la app: si cambia, cambia en
- * catálogo, ficha y carrito a la vez. El formato es fijo (punto de miles, coma
- * decimal) y **siempre** con dos decimales, sin mirar el locale del SO.
- */
+/** Puertas de formato de precios y fechas; formato fijo, dos decimales, sin locale del SO. */
 class FormatTest {
 
     @Test
@@ -25,16 +19,7 @@ class FormatTest {
         assertEquals("0,00", formatBs(0.0))
     }
 
-    /**
-     * El `updatedAt` de la API viene en UTC ("2026-09-12T21:24:27.906Z") y la
-     * ficha lo muestra en hora local, con el mismo formato que Ajustes.
-     *
-     * El huso se fija a UTC para que el resultado no dependa del CI. El
-     * `SimpleDateFormat` de `fechaFormat` es un ThreadLocal que toma el huso al
-     * nacer: si otro test lo inicializó antes con el huso real, la hora cambia,
-     * y entonces se verifica lo que vale en cualquier huso — la fecha formateada
-     * y que ya no sea el ISO crudo.
-     */
+/** updatedAt UTC -> hora local mismo formato que Ajustes; huso fijado a UTC en CI. */
     @Test
     fun `formatearFechaIso pasa el ISO UTC a hora local`() {
         val husoOriginal = TimeZone.getDefault()

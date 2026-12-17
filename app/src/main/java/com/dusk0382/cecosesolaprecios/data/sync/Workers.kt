@@ -11,9 +11,7 @@ import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 
-/**
- * Sync rápida: mirror del usuario en GitHub (CDN, ~100KB).
- */
+/** Sync rápida: mirror en GitHub (CDN, ~100KB). */
 @HiltWorker
 class BaseSyncWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -24,8 +22,7 @@ class BaseSyncWorker @AssistedInject constructor(
         ejecutarSync("sync_base", runAttemptCount) { repo.syncBase() }
 }
 
-/** Enriquecimiento: GraphQL oficial (lento, ~1MB, 7–40s). Fallar es normal —
- *  el backoff lo reintenta y la app sigue con lo que ya tiene. */
+/** GraphQL oficial (lento, ~1MB); fallar es normal: el backoff reintenta y la app sigue. */
 @HiltWorker
 class EnrichSyncWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -37,24 +34,10 @@ class EnrichSyncWorker @AssistedInject constructor(
 }
 
 /**
- * Decide qué hacer con el resultado de una sincronización, y deja rastro.
- *
- * Antes: `runCatching { … }.fold(success, retry)` descartaba el throwable y
- * convertía cualquier error —incluido un cambio de schema o un 404— en un
- * `retry()` mudo, para siempre. Sin log ni dead-letter, "mis datos están viejos"
- * en el teléfono era imposible de diagnosticar.
- *
- * Ahora:
- * - Un **4xx es permanente** (el repo del mirror se renombró, el path cambió):
- *   cortar con `failure()` en vez de reintentar cada 6 h para siempre.
- * - Cualquier otro fallo reintenta hasta [MAX_INTENTOS] y después corta, para no
- *   dejar la cola envenenada (con `KEEP` una cola envenenada no se reemplaza
- *   nunca, así que el corte es lo que permite que el siguiente ciclo pruebe de
- *   nuevo).
+ * 4xx (salvo 408/429) es permanente -> failure; el resto reintenta hasta
+ * [MAX_INTENTOS] y corta para no dejar la cola envenenada con KEEP.
  */
-// `Result` sin calificar a nivel de archivo resuelve a kotlin.Result, no al
-// ListenableWorker.Result que devuelve doWork(): solo gana dentro de la clase que
-// lo hereda. Por eso se califica.
+// `Result` sin calificar aquí resuelve a kotlin.Result, no a ListenableWorker.Result.
 private suspend fun ejecutarSync(
     nombre: String,
     intento: Int,

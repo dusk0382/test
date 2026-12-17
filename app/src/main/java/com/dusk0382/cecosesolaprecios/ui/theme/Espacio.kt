@@ -2,12 +2,7 @@ package com.dusk0382.cecosesolaprecios.ui.theme
 
 import androidx.compose.ui.unit.dp
 
-/**
- * Única fuente de verdad de espaciado (DESIGN.md §5). Si un número de separación
- * aparece suelto en una pantalla, es un defecto: se lee aquí.
- *
- * Base 4 dp. El ritmo es el que da "orden" sin agregar bordes ni sombras.
- */
+/** Única fuente de verdad de espaciado; base 4 dp. */
 object Espacio {
     /** 2 dp: separación entre líneas pegadas (nombre y precio de una tarjeta). */
     val minimo = 2.dp

@@ -27,8 +27,7 @@ class CecosesolaApp : Application(), Configuration.Provider, SingletonImageLoade
             .setWorkerFactory(workerFactory)
             .build()
 
-    /** Coil global con el OkHttp compartido: reusa el connection pool y el
-     *  dispatcher (evita un segundo pool de threads — clave en gama baja). */
+    /** Coil reusa el OkHttp de la app: un solo pool de conexiones y threads (clave en gama baja). */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
             .components {
@@ -36,10 +35,10 @@ class CecosesolaApp : Application(), Configuration.Provider, SingletonImageLoade
             }
             .memoryCache {
                 coil3.memory.MemoryCache.Builder()
-                    .maxSizeBytes(12L * 1024 * 1024) // ~2–3GB de RAM: 12MB de bitmaps sobran
+                    .maxSizeBytes(12L * 1024 * 1024) // 12 MB de bitmaps para 2–3 GB de RAM
                     .build()
             }
-            .crossfade(0) // 0 = sin transición (Coil 3 recibe duración en ms, no Boolean)
+            .crossfade(0) // Coil 3 recibe duración en ms, no Boolean
             .build()
 
     override fun onCreate() {

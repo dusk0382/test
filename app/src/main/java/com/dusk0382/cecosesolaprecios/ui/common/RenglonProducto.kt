@@ -41,10 +41,7 @@ import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
 import com.dusk0382.cecosesolaprecios.ui.theme.TintaSobrePlato
 
-/**
- * Tarjeta de producto: precio protagonista, nombre secundario, control discreto.
- * El precio es el elemento más grande para que la jerarquía se lea sola.
- */
+/** Tarjeta de producto con precio protagonista y control de carrito. */
 @Composable
 fun RenglonProducto(
     producto: ProductEntity,

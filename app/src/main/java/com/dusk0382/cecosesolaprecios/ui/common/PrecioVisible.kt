@@ -31,12 +31,8 @@ data class TotalesCarrito(
 )
 
 /**
- * Precios a pintar según la preferencia de moneda.
- *
- * Todos los productos tienen precio en Bs. El precio en USD existe solo cuando
- * la API oficial ya enriqueció la fila. En modo [CurrencyMode.BOTH] se muestra
- * USD como principal y Bs como referencia; si no hay USD, se muestra Bs sin
- * inventar una conversión. USD sin dato cae a Bs para no dejar la tarjeta vacía.
+ * Precios según [CurrencyMode]: USD solo si la API enriqueció; sin USD se muestra
+ * Bs sin inventar conversión.
  */
 fun preciosDe(precioBs: Double, precioCec: Double?, modo: CurrencyMode): PreciosVisibles {
     val hayUsd = precioCec != null

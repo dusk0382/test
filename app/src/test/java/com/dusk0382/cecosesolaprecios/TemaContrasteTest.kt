@@ -5,16 +5,7 @@ import com.dusk0382.cecosesolaprecios.ui.theme.ratioContraste
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * El diseño se juzga con cuentas, no a ojo (DESIGN.md §6.2).
- *
- * "Tema oscuro que apenas pasa el contraste" es uno de los tell clásicos de UI
- * generada, y además es un problema real: en un Helio G25 con sol encima, un
- * 3.4:1 en texto normal no se lee.
- *
- * Los pares de abajo son los que la app **realmente pinta**. Si alguien cambia un
- * color y deja de pasar AA, CI se pone rojo antes de que salga a la calle.
- */
+/** Pares que la app realmente pinta; si un cambio falla AA, CI se pone rojo. */
 class TemaContrasteTest {
 
     /** Cuerpo de texto: WCAG AA exige 4.5:1. */
@@ -51,7 +42,7 @@ class TemaContrasteTest {
         verificar("precio que sube", Paleta.SubeClaro, Paleta.SuperficieClaro, AA_TEXTO)
         verificar("precio que baja", Paleta.BajaClaro, Paleta.SuperficieClaro, AA_TEXTO)
 
-        // Secundario/terciario definidos (antes caían al violeta por defecto)
+        // Secundario/terciario
         verificar("onSecondary sobre secondary", Paleta.SobreSecundarioClaro, Paleta.SecundarioClaro, AA_TEXTO)
         verificar("onSecondaryContainer sobre secondaryContainer", Paleta.SobreSecundarioContenedorClaro, Paleta.SecundarioContenedorClaro, AA_TEXTO)
         verificar("onTertiary sobre tertiary", Paleta.SobreTerciarioClaro, Paleta.TerciarioClaro, AA_TEXTO)
@@ -92,9 +83,7 @@ class TemaContrasteTest {
 
     @Test
     fun `el naranja de marca nunca lleva texto blanco`() {
-        // Este test existe porque el bug ya ocurrió: el boton "Agregar al carrito"
-        // pinta blanco sobre #FD4902 = 3.43:1, que falla AA para texto normal.
-        // Se deja escrito para que nadie lo revierta "porque se veia lindo".
+        // Blanco sobre #FD4902 da 3.43:1: falla AA; onPrimary es tinta oscura.
         val blancoSobreMarca = ratioContraste(0xFFFFFFFFL, Paleta.NaranjaMarca)
         assertTrue(
             "blanco sobre el naranja de marca da ${"%.2f".format(blancoSobreMarca)}:1; por eso onPrimary es TintaSobreMarca",
@@ -105,12 +94,7 @@ class TemaContrasteTest {
 
     @Test
     fun `el precio nunca usa el naranja de marca como color de texto`() {
-        // El naranja de marca #FD4902 es relleno, no texto (DESIGN.md §3.11). El
-        // precio se pinta con LocalColoresPrecio.acento (#B93300 en claro, 5.66:1).
-        //
-        // Estos dos pares no estaban en el test y por eso la app pudo llevar meses
-        // con el precio del detalle y del carrito en 3.26:1 con el CI en verde: la
-        // lista de pares se congeló cuando se escribió y nadie la volvió a abrir.
+        // `primary` es relleno, no texto; el precio usa LocalColoresPrecio.acento.
         val precio = Paleta.AcentoPrecioClaro
         val superficie = Paleta.SuperficieClaro
         val mayor = Paleta.SuperficieMaximaClaro
@@ -118,12 +102,7 @@ class TemaContrasteTest {
         verificar("acento de precio sobre surface", precio, superficie, AA_TEXTO)
         verificar("acento de precio sobre surfaceContainerHighest", precio, mayor, AA_TEXTO)
 
-        // Sobre superficie, el naranja de marca da 3.26:1: **alcanza** el 3:1 de
-        // texto grande pero **falla** el 4.5:1 de cuerpo. Por eso la regla no puede
-        // ser "nunca uses primary como texto" (un titular gigante sí lo aguantaría)
-        // sino "primary no es color de texto": depende del tamaño, y eso es
-        // exactamente la clase de detalle que se pierde cuando el color se elige a
-        // ojo y no por rol.
+        // Naranja de marca sobre surface da 3.26:1: texto grande sí, cuerpo no.
         assertTrue(
             "el naranja de marca como texto de precio da " +
                 "${"%.2f".format(ratioContraste(Paleta.NaranjaMarca, superficie))}:1 sobre " +
@@ -131,8 +110,7 @@ class TemaContrasteTest {
             ratioContraste(Paleta.NaranjaMarca, superficie) < AA_TEXTO,
         )
 
-        // Sobre el contenedor de la imagen es peor: 2.75:1 no llega ni al 3:1 de un
-        // icono, así que el corazón de favorito con `primary` era casi invisible.
+        // Sobre el contenedor de imagen da 2.75:1: ni para icono de 20 dp.
         assertTrue(
             "el naranja de marca sobre el contenedor de la imagen da " +
                 "${"%.2f".format(ratioContraste(Paleta.NaranjaMarca, mayor))}:1: " +
@@ -140,7 +118,6 @@ class TemaContrasteTest {
             ratioContraste(Paleta.NaranjaMarca, mayor) < AA_GRANDE,
         )
 
-        // Y el token que sí se usa tiene que cumplir holgadamente en los dos fondos.
         assertTrue(
             "el acento de precio debería ir sobrado sobre superficie, no justo",
             ratioContraste(precio, superficie) > 5.0,
@@ -149,9 +126,7 @@ class TemaContrasteTest {
 
     @Test
     fun `el acento de precio se lee igual en tema claro y oscuro`() {
-        // El precio es el elemento más grande de cada pantalla. Si el token no
-        // llegara a 4.5:1 en oscuro, la app "anda bien en claro" y es ilegible de
-        // noche, que es el escenario real de una feria.
+        // El precio debe cumplir 4.5:1 también en oscuro.
         verificar(
             "acento de precio sobre surface (claro)",
             Paleta.AcentoPrecioClaro, Paleta.SuperficieClaro, AA_TEXTO,
@@ -168,17 +143,13 @@ class TemaContrasteTest {
 
     @Test
     fun `el corazon se lee sobre el plato de imagen en los dos temas`() {
-        // El plato es claro aunque el tema sea oscuro: las fotos del origen vienen
-        // sobre blanco y así su fondo se funde en vez de quedar un bloque blanco
-        // pegado a la tarjeta. Como el corazon pisa el plato y no la superficie,
-        // la tinta es la misma en los dos temas y se verifica una sola vez.
+        // Plato claro en ambos temas; el corazón pisa el plato, no la superficie.
         verificar("tinta sobre plato de imagen", Paleta.TintaSobrePlato, Paleta.PlatoImagen, AA_TEXTO)
     }
 
     @Test
     fun `las superficies distinguen niveles sin depender de sombras`() {
-        // La jerarquia se hace con tono, no con bordes de color ni sombras
-        // (DESIGN.md §3.2): si los niveles de superficie son iguales, no hay jerarquia.
+        // Jerarquía por tono: los niveles de superficie deben ser distintos.
         assertTrue(
             "surfaceContainerHigh debe diferenciarse de surface en claro",
             Paleta.SuperficieAltaClaro != Paleta.SuperficieClaro,

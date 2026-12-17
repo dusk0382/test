@@ -13,11 +13,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Anti-drift: parsea las RESPUESTAS REALES capturadas el 2026-09-13 de ambas
- * fuentes. Si Cecosesola o el scraper cambian el schema, CI se pone rojo antes
- * de que se vea en el teléfono.
- */
+/** Anti-drift: fixtures reales de ambas fuentes; un cambio de schema rompe CI. */
 class ParserTest {
 
     private val json = Json {
@@ -61,8 +57,7 @@ class ParserTest {
         assertEquals("7591082000307", galleta.barcode)
         assertEquals("Puig", galleta.marca)
         assertEquals(1.6815801, galleta.precioCec, 0.01)
-        // Precio anterior: vive en oldPrice.priceBase.amount (un nivel más
-        // adentro). Valor tomado del fixture, no inventado.
+        // Precio anterior en oldPrice.priceBase.amount; valor del fixture.
         assertEquals(1.639658870012853, galleta.precioAnteriorCec!!, 0.001)
 
         val tasa = MergeEngine.tasaVed(payload)
@@ -70,16 +65,7 @@ class ParserTest {
         assertEquals(4, MergeEngine.nombresBranches(payload, json).size)
     }
 
-    /**
-     * El test que faltaba y por el que la variación de precio estuvo muerta
-     * con el CI en verde: MergeTest armaba el DTO a mano, así que el parser de
-     * `oldPrice` nunca se probó y `precioAnteriorCec` salía siempre null.
-     * `DeltaBadge` sale temprano con null, así que el fallo no se veía en
-     * ninguna parte salvo acá.
-     *
-     * Assert contra el fixture real: hoy los 527 productos traen precio
-     * anterior, así que la cobertura esperada es 100%.
-     */
+    /** Parseo de oldPrice contra fixture real: MergeTest armaba DTO a mano y ocultaba el null. */
     @Test
     fun `el precio anterior se lee del fixture y llega al merge`() {
         val payload = payloadOficial()
@@ -91,8 +77,6 @@ class ParserTest {
             conAnterior,
         )
 
-        // Y que sobreviva el merge: esta es la mitad que MergeTest no cubría
-        // porque construía el DTO a mano en vez de parsear el fixture.
         val base = ProductEntity(
             localId = 1,
             repoId = "1",

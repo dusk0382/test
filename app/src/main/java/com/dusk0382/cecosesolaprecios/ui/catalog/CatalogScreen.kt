@@ -78,11 +78,7 @@ import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * Catálogo según DESIGN.md §7: buscador + escáner, filtros con badge y ajustes
- * en la cabecera. Sin filas de chips de categoría: los ~100 tags de la API no
- * son navegables (los reemplaza la clasificación medida de `domain/Rubros.kt`).
- */
+/** Catálogo: buscador, filtros con badge y ajustes en la cabecera. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CatalogScreen(
@@ -97,19 +93,14 @@ fun CatalogScreen(
     val sincronizando by vm.sincronizando.collectAsStateWithLifecycle()
     val cantidades by vm.cantidades.collectAsStateWithLifecycle()
     val favoritos by vm.favoritos.collectAsStateWithLifecycle()
-    // Derivado del estado que ya se lee: evita otro StateFlow y otra emisión
-    // por cada toggle de rubro.
+    // Derivado del estado leído: evita StateFlow/emisión extra.
     val hayFiltros = clasesSel.isNotEmpty()
     val mensaje by vm.mensaje.collectAsStateWithLifecycle()
 
-    // El callback de navegación puede cambiar sin que cambie el producto. Se
-    // guarda el último valor y las lambdas de cada tarjeta se memorizan por
-    // `localId`: sin esto, cada recomposición de la pantalla creaba tres lambdas
-    // nuevas por ítem y forzaba a recomponer tarjetas que no cambiaron.
+    // rememberUpdatedState y lambdas por localId evitan recomponer tarjetas.
     val abrirDetalle by rememberUpdatedState(onOpenDetail)
 
-    // Un refresh que falla no puede quedar en silencio: el snackbar dice qué se
-    // actualizó y qué no. Se consume al mostrarlo para no repetirlo al volver.
+    // Refresh fallido se muestra en snackbar y se consume.
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(mensaje) {
         mensaje?.let {
@@ -118,35 +109,20 @@ fun CatalogScreen(
         }
     }
 
-    // El texto del campo vive acá y se guarda para sobrevivir a la muerte de
-    // proceso; al ViewModel llega cada tecla y su debounce decide cuándo se
-    // reconsulta. `query` es la verdad inmediata; `consultaSettled` es la que
-    // produjo la lista que se está viendo.
+    // query es inmediato; consultaSettled es el que produjo la lista visible.
     var query by rememberSaveable { mutableStateOf(vm.busquedaInicial()) }
     var filtrosAbiertos by rememberSaveable { mutableStateOf(false) }
 
-    // `rememberSaveable` sobrevive a la muerte de proceso, el ViewModel no: al
-    // volver el campo mostraba la búsqueda restaurada mientras la grilla
-    // consultaba con `_busqueda = ""`. El usuario veía un listado que no
-    // correspondía a lo que había escrito, y no había forma de saber por qué.
-    // En un Helio G25 de 2–3 GB el recorte de memoria es rutinario, no una
-    // excepción, así que esto no es un caso de borde.
+    // Sincroniza query restaurado con el ViewModel tras muerte de proceso.
     LaunchedEffect(Unit) {
         if (query != vm.busquedaInicial()) vm.onBusquedaChange(query)
     }
 
-    // El scroll depende de dos cosas distintas: al empezar a buscar, los
-    // resultados arrancan arriba; al borrar la búsqueda, el usuario vuelve al
-    // punto donde estaba antes de escribir. La posición previa es `saveable`
-    // porque la pantalla se descompone al abrir una ficha: con un `remember` se
-    // perdía y al volver del detalle limpiar la búsqueda mandaba al principio.
+    // gridState y posición previa sobreviven a la ficha abierta.
     val gridState = rememberLazyGridState()
     val consultaSettled by vm.consultaSettled.collectAsStateWithLifecycle()
 
-    // `resultados.clave` dice qué lista está en pantalla; `claveDeseada`, la que
-    // corresponde a la consulta/filtros/orden actuales. Solo se restaura el
-    // scroll cuando coinciden: aplicar un índice contra la lista anterior cae en
-    // otro producto, que era el otro síntoma.
+    // Solo restaurar scroll cuando resultados.clave == claveDeseada.
     val claveDeseada = remember(consultaSettled, clasesSel, orden) {
         claveCatalogo(consultaSettled, clasesSel, orden)
     }
@@ -159,10 +135,7 @@ fun CatalogScreen(
     var claveFiltrosAnterior by rememberSaveable { mutableStateOf(claveFiltros) }
     var objetivoPendiente by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    // La primera evaluación no decide nada. Si el proceso murió con una búsqueda
-    // activa, `consultaSettled` arranca en "" (el ViewModel es nuevo) mientras
-    // `ultimaConsulta` se restaura con la búsqueda: sin esta guarda, ese salto se
-    // leería como "el usuario borró" y consumiría la posición previa.
+    // Primera evaluación no decide: tras morir proceso consultaSettled arranca en "".
     var primeraEvaluacion by remember { mutableStateOf(true) }
 
     LaunchedEffect(consultaSettled) {
@@ -183,9 +156,7 @@ fun CatalogScreen(
         decision.destino?.let { objetivoPendiente = it }
     }
 
-    // Filtros y orden también cambian el conjunto: se empieza arriba. No se
-    // guarda una posición por combinación de filtros: eso hacía que tocar un
-    // chip devolviera al usuario a un índice de otra visita.
+    // Filtros y orden cambian el conjunto: ir arriba.
     LaunchedEffect(claveFiltros) {
         if (claveFiltrosAnterior != claveFiltros) {
             claveFiltrosAnterior = claveFiltros
@@ -193,10 +164,7 @@ fun CatalogScreen(
         }
     }
 
-    // El destino se aplica recién cuando la lista es la del estado actual. Antes
-    // se aplicaba contra `productos.size` de la lista vieja: al limpiar una
-    // búsqueda con muchos resultados, el índice previo quedaba pendiente y
-    // terminaba aplicado sobre otro conjunto.
+    // Aplicar destino solo cuando la lista coincide con el estado actual.
     LaunchedEffect(objetivoPendiente, resultados.clave, productos.size) {
         val objetivo = objetivoPendiente ?: return@LaunchedEffect
         if (resultados.clave != claveDeseada) return@LaunchedEffect
@@ -250,9 +218,7 @@ fun CatalogScreen(
 
             // — Buscador: icono de búsqueda, texto, limpiar —
             CampoBusqueda(
-                // Se pasa un lector, no el String: así la lectura del estado
-                // ocurre dentro del campo y cada tecla no recompone la pantalla
-                // entera (cabecera, hoja, grilla y scroll).
+                // Lector de query: la lectura ocurre dentro del campo.
                 query = { query },
                 onChange = { query = it; vm.onBusquedaChange(it) },
                 modifier = Modifier.padding(horizontal = Espacio.l, vertical = Espacio.s),
@@ -280,10 +246,7 @@ fun CatalogScreen(
                 onRefresh = vm::refresh,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                // `resultados.inicial` significa que Room todavía no respondió:
-                // en ese frame no se puede afirmar "no hay precios". Al no montar
-                // el Crossfade hasta tener la lista real, la primera carga no
-                // anima ni muestra un estado vacío falso.
+                // resultados.inicial: Room aún no respondió; no mostrar vacío falso.
                 if (resultados.inicial) {
                     Box(Modifier.fillMaxSize())
                 } else {
@@ -294,10 +257,7 @@ fun CatalogScreen(
                         modifier = Modifier.fillMaxSize(),
                     ) { vacio ->
                         if (vacio) {
-                            // El total se recolecta solo en esta rama: con la
-                            // grilla llena no hace falta el COUNT y su emisión
-                            // no recompone la pantalla. Mientras sea null, una
-                            // lista vacía no prueba que la base esté vacía.
+                            // Total solo en rama vacía: sin COUNT con grilla llena.
                             val total by vm.total.collectAsStateWithLifecycle()
                             if (total == null) {
                                 Box(Modifier.fillMaxSize())
@@ -335,10 +295,7 @@ fun CatalogScreen(
                                     val onClick: () -> Unit = remember(p.localId) {
                                         { abrirDetalle(p.localId) }
                                     }
-                                    // Sin fades: DESIGN §3.8 prohíbe animar la
-                                    // entrada de listas y en un G25 los ítems que
-                                    // aparecen/desaparecen con alpha son trabajo
-                                    // extra. La colocación sigue animando.
+                                    // Sin fades (coste en G25); la colocación sigue animando.
                                     val itemModifier = remember(p.localId) {
                                         Modifier.animateItem(
                                             fadeInSpec = null,
@@ -384,28 +341,14 @@ fun CatalogScreen(
     }
 }
 
-/** "DESPENSA" → "Despensa" con fallback seguro si el nombre no es un rubro. */
+/** "DESPENSA" -> "Despensa"; fallback al nombre si no es un rubro. */
 private fun etiquetaClase(nombre: String): String =
     runCatching { Rubro.valueOf(nombre).etiquetaVisible() }.getOrDefault(nombre)
 
 /**
- * Buscador.
- *
- * El placeholder va por `decorationBox` y no como un `Text` apilado en un `Box`
- * al lado del campo. La versión anterior lo apilaba así, pero el campo llevaba
- * `padding(horizontal = 8.dp)` y el `Text` no: el placeholder se dibujaba 8 dp a
- * la izquierda de donde aparecía el texto real, y al teclear la primera letra
- * todo el campo saltaba a la derecha.
- *
- * Por qué `decorationBox` y no el parámetro `placeholder` de `BasicTextField`:
- * ese parámetro solo existe en la sobrecarga que recibe un `TextFieldValue`, que
- * es `ExperimentalFoundationApi`. La sobrecarga estable con `String` se resuelve
- * con `decorationBox`, y ahí el placeholder y el campo se componen **dentro del
- * mismo layout y del mismo padding**, así que no se pueden desalinear.
- *
- * También se cablea `ImeAction.Search` con su `KeyboardActions`: declarar la
- * acción del teclado sin implementar `onSearch` deja una tecla visible que no
- * hace nada, que es peor que no tenerla.
+ * Buscador: placeholder y campo comparten layout/padding vía `decorationBox`
+ * (la sobrecarga String de BasicTextField no tiene `placeholder`). ImeAction.Search
+ * necesita `onSearch` para no dejar una tecla muerta.
  */
 @Composable
 private fun CampoBusqueda(
@@ -413,8 +356,7 @@ private fun CampoBusqueda(
     onChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Lectura diferida a propósito: el estado vive en CatalogScreen, pero se
-    // lee acá. Si se pasara el String, cada tecla invalidaría toda la pantalla.
+    // Lectura diferida: pasar el String invalidaría toda la pantalla por tecla.
     val texto = query()
     val hayTexto = texto.isNotEmpty()
     val foco = LocalFocusManager.current
@@ -436,14 +378,12 @@ private fun CampoBusqueda(
             onValueChange = onChange,
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-            // `onSurface` y no `primary`: el naranja sobre el buscador da
-            // 2.75:1 y el cursor es interfaz (3:1).
+            // onSurface: el naranja sobre el buscador no llega a 3:1 para el cursor.
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(
                 onSearch = {
-                    // Bajar el teclado: la búsqueda ya se consultó, y tenerlo
-                    // abierto solo tapa los resultados que el usuario vino a ver.
+                    // La búsqueda ya se consultó; el teclado tapa resultados.
                     foco.clearFocus()
                 },
             ),
@@ -454,18 +394,14 @@ private fun CampoBusqueda(
                             text = "Buscar producto o código de barras",
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            // El campo ya se anuncia con `contentDescription`. Si el
-                            // placeholder dejara su semántica, TalkBack leería lo
-                            // mismo dos veces: "Buscar producto…, campo de texto,
-                            // Buscar producto…". Se ve, pero no se oye.
+                            // Placeholder sin semántica: el campo ya anuncia contentDescription.
                             modifier = Modifier.clearAndSetSemantics { },
                         )
                     }
                     campo()
                 }
             },
-            // `BasicTextField` no expone `label`: sin esto TalkBack anuncia
-            // "campo de texto" y nada más, sin decir de qué.
+            // BasicTextField no expone label; sin esto TalkBack no dice de qué campo es.
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = Espacio.s)
@@ -489,12 +425,7 @@ private fun CampoBusqueda(
     }
 }
 
-/**
- * Estado vacío del catálogo. La causa importa y el mensaje la solía confundir:
- * "no hay datos" pide sincronizar, y "tus filtros no dejan nada" pide deshacer un
- * filtro — ofrecer la salida es lo que hace que un estado vacío sirva de algo en
- * vez de ser decorativo.
- */
+/** Estado vacío con causa y salida (búsqueda o filtros). */
 @Composable
 private fun EstadoVacio(
     total: Int,
@@ -506,12 +437,7 @@ private fun EstadoVacio(
 ) {
     val buscando = query.isNotBlank()
     val mostrada = query.trim()
-    // El "Cargando precios…" de antes no tenía señal: `yaRefrescado` solo pasaba a
-    // true tras un refresh manual, así que una búsqueda sin resultados en una
-    // sesión normal se quedaba en "Cargando precios…" para siempre. El total es
-    // la señal correcta: si hay datos, una lista vacía es un resultado, no una
-    // carga. `esperando` cubre el debounce: mientras la consulta nueva no asentó,
-    // el mensaje no puede afirmar que no hay resultados.
+    // total null evita "Cargando" falso; esperando cubre el debounce.
     val (mensaje, accion) = when {
         total == 0 -> "Aún no hay precios cargados.\nJala hacia abajo para sincronizar." to null
         esperando -> "Buscando…" to null
@@ -541,10 +467,7 @@ private fun EstadoVacio(
     }
 }
 
-/**
- * Hoja de filtros: orden (segmentado), rubros con conteo por opción
- * (Baymard: la mejora de mayor impacto) y multi-selección. Ver DESIGN.md §7.
- */
+/** Hoja de filtros: orden segmentado y rubros con conteo, multi-selección. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun HojaFiltros(
@@ -556,14 +479,9 @@ private fun HojaFiltros(
     onLimpiar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    // El componente recibe el flujo estrecho que usa, no el ViewModel entero.
-    // Solo se recolecta con la hoja abierta: antes el `conteoClases` se
-    // recolectaba en CatalogScreen y hacía una consulta GROUP BY en cada
-    // búsqueda aunque el usuario nunca abriera los filtros.
+    // Solo recolecta conteo con la hoja abierta.
     val conteoClases by conteoClasesFlow.collectAsStateWithLifecycle()
-    // Un rubro elegido que no tiene resultados con la búsqueda actual no aparece
-    // en `conteoClases`; sin agregarlo acá desaparecía de la hoja y no había
-    // forma de destildarlo. Se agrega con 0 y se ordena por total descendente.
+    // Rubro elegido ausente del conteo se agrega con 0 para poder destildarlo.
     val opciones = (
         conteoClases +
             clasesSel

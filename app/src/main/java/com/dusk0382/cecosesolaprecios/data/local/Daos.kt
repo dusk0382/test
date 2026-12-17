@@ -11,25 +11,10 @@ import kotlinx.coroutines.flow.Flow
 interface ProductDao {
 
     /**
-     * Búsqueda + filtro por clases (multi-selección OR entre clases).
-     *
-     * `clasesCsv` es una lista separada por comas en vez de N slots fijos: la
-     * versión anterior tenía 6 parámetros `clase0..clase5` y `searchFlow` pasaba
-     * `getOrNull(0..5)`, así que al elegir 7 rubros (hay 10) la UI seguía
-     * mostrando los 7 chips y el badge "7", pero la consulta solo aplicaba los 6
-     * primeros en orden alfabético: el filtro mentía sobre el resultado.
-     * Room no acepta `List<String>` como parámetro en un @Query, y `IN (:a, :b)`
-     * con cardinalidad variable tampoco compila, así que la lista va cosida en un
-     * string y se desarma con un `,` en la condición.
-     *
-     * `barcodeExacto` cierra el agujero de la app escáner: la base guarda los
-     * códigos de barras pero la búsqueda solo miraba el nombre, así que escribir
-     * el código de lo que acabás de escanear no encontraba nada. Se compara
-     * **exacto**, no con `LIKE`: un barcode es un identificador, no un texto, y
-     * una coincidencia parcial sobre una columna sin índice además puede traer
-     * productos distintos. Con "" no hace match con nada.
-     *
-     * `query` llega normalizado y con los comodines de LIKE escapados.
+     * Búsqueda + filtro por clases (OR entre clases). `clasesCsv` va como string
+     * porque Room no bindea List ni IN de cardinalidad variable; `barcodeExacto`
+     * compara exacto (identificador, no texto) y con "" no matchea. `query` llega
+     * normalizado y con comodines de LIKE escapados.
      */
     @Query(
         """
@@ -41,8 +26,7 @@ interface ProductDao {
           CASE WHEN :orden = 'precio_asc' THEN precioBs END ASC,
           CASE WHEN :orden = 'precio_desc' THEN precioBs END DESC,
           CASE WHEN :orden = 'nombre' THEN nombreNormalizado END ASC,
-          -- Sin desempate el orden no es estable entre recomposiciones: dos
-          -- productos con el mismo precio se intercambian de fila en el LazyGrid.
+          -- Desempate estable: mismo precio no intercambia filas en el grid.
           localId ASC
         """
     )
@@ -54,20 +38,8 @@ interface ProductDao {
     ): Flow<List<ProductEntity>>
 
     /**
-     * Conteo por clase **para la consulta actual**: es el número que va junto a
-     * cada opción del filtro, y ese número tiene que ser el de lo que el usuario
-     * está viendo. La versión anterior era un `GROUP BY` sobre la tabla
-     * entera, así que escribiendo "leche" el selector ofrecía "Despensa (109)":
-     * un número que no era el resultado de nada. Es la mejora de mayor impacto
-     * según Baymard, y sirve de nada si el número miente.
-     *
-     * Se filtra por la búsqueda pero **no** por las clases ya seleccionadas: si
-     * se filtrara, al elegir un rubro todos los demás contarían 0 y no habría
-     * forma de cambiar de opinión.
-     *
-     * La condición es la misma que la de `searchFlow`, **incluido el barcode**:
-     * si buscar un código muestra un producto pero los rubros no lo cuentan, el
-     * selector de filtros miente sobre lo que hay en pantalla.
+     * Conteo por clase para la búsqueda actual, sin filtrar por clases ya elegidas
+     * (si no, los demás rubros darían 0). Mismo WHERE que `searchFlow`, barcode incluido.
      */
     @Query(
         """
@@ -95,12 +67,9 @@ interface ProductDao {
     suspend fun all(): List<ProductEntity>
 
     /**
-     * Borra solo el enriquecimiento de la API oficial y conserva la identidad
-     * de la fila (`localId`, `repoId`, nombre, clase, precio Bs, imagen del
-     * repo), así favoritos y carrito siguen apuntando a los mismos productos.
-     * Sirve para reparar bases con mapeos viejos: el próximo enrich reasigna
-     * `apiId`/barcode/CEC por nombre o barcode en vez de quedar pegado a un
-     * match equivocado que ya está en la tabla.
+     * Borra solo el enriquecimiento y conserva la identidad de la fila: favoritos
+     * y carrito siguen apuntando al mismo producto. El próximo enrich reasigna
+     * `apiId`/barcode/CEC.
      */
     @Query("""
         UPDATE products SET
@@ -196,13 +165,11 @@ interface CartDao {
     fun quantitiesFlow(): Flow<List<CartCantidad>>
 }
 
-/** Fila de conteo por clase (para el selector de filtros con conteo por opción). */
 data class ClaseConteo(
     val clase: String,
     val total: Int,
 )
 
-/** Proyección productId → cantidad (mapa para steppers de tarjeta). */
 data class CartCantidad(
     val productId: Long,
     val quantity: Int,
@@ -213,7 +180,7 @@ data class CartLine(
     val quantity: Int,
     val nombre: String,
     val precioBs: Double,
-    /** Precio en dólares (USD). Null mientras la API oficial no haya enriquecido. */
+    /** Precio USD; null hasta el enriquecimiento de la API. */
     val precioCec: Double?,
 )
 

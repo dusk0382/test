@@ -43,11 +43,6 @@ object AppModule {
     @Singleton
     fun database(@ApplicationContext context: Context): AppDatabase =
         Room.databaseBuilder(context, AppDatabase::class.java, AppDatabase.NAME)
-            // v1→v2: columna `clase` (rubro derivado). Una linea de SQL preserva
-            // favoritos y carrito; el valor default se recalcula al sincronizar.
-            // Sin fallbackToDestructiveMigration(): favoritos y carrito son datos
-            // del usuario. Sin migración, Room falla al abrir; es preferible a
-            // perderlos en silencio.
             .addMigrations(*AppDatabase.MIGRATIONS)
             .build()
 }

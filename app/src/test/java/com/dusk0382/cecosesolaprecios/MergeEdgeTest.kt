@@ -7,16 +7,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Casos borde del matching del enriquecimiento: el barcode como identidad y la
- * prioridad del apiId.
- *
- * El orden de matching es apiId → barcode → nombre normalizado. El apiId manda:
- * si una base instalada quedó con un apiId mal asignado, ningún enrich posterior
- * lo corrige porque siempre vuelve a encontrar la misma fila. Por eso existe
- * "Reconstruir enriquecimiento", que borra apiId/barcode/CEC de todas las filas
- * y fuerza un match limpio por nombre o barcode.
- *
- * `enq` está duplicado de MergeTest a propósito: ese archivo no se toca.
+ * Matching apiId -> barcode -> nombre: un apiId mal asignado no se corrige con
+ * enrich (por eso resetEnrichment limpia y rematchea). `enq` duplicado de MergeTest.
  */
 class MergeEdgeTest {
 
@@ -58,13 +50,12 @@ class MergeEdgeTest {
 
         assertEquals(1, filas.size)
         val f = filas[0]
-        // El nombre cambió, así que solo el barcode pudo identificar la fila.
+        // Solo el barcode coincide.
         assertEquals(21L, f.localId)
         assertEquals("501", f.apiId)
         assertEquals("12345670", f.barcode)
         assertEquals("Nombre oficial distinto", f.nombre)
-        // Fila sin repoId: el precio en Bs se deriva de CEC * tasa, no se conserva
-        // el 10.0 viejo (que venía de otra tasa o de un escaneo).
+        // Fila sin repoId: Bs se deriva de CEC * tasa, no conserva el 10.0 viejo.
         assertEquals(2.0 * 800.0, f.precioBs, 0.001)
         assertEquals("api", f.fuente)
     }
@@ -161,7 +152,6 @@ class MergeEdgeTest {
             precioBs = 0.0,
             fuente = "api",
         )
-        // Sin barcode y con otro nombre: el único match posible es el apiId.
         val filas = MergeEngine.filasConEnriquecimiento(
             listOf(enq("77", "Nombre nuevo", cec = 1.0)),
             listOf(existente),

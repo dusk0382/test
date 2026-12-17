@@ -94,29 +94,22 @@ class CartViewModel @Inject constructor(
 
     private val _cargado = MutableStateFlow(false)
 
-    /** True desde la primera emisión de Room: la pantalla no muestra vacío antes. */
+    /** True desde la primera emisión de Room: evita vacío falso. */
     val cargado: StateFlow<Boolean> = _cargado.asStateFlow()
 
-    // Una sola colección del flow de Room. Antes `lineas`, `totalBs` y `totalCec`
-    // hacían tres `stateIn` sobre el flow frío y disparaban tres consultas a
-    // `cart_items` por cada cambio. Los totales se derivan del StateFlow ya
-    // compartido: el map corre en memoria y Room se consulta una vez.
+    // Un solo stateIn sobre cartFlow; totales derivados en memoria.
     private val lineasState = repo.cartFlow()
         .onEach { _cargado.value = true }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val lineas: StateFlow<List<CartLine>> = lineasState
 
-    /** Total en Bs. Siempre disponible. */
+    /** Total Bs, siempre disponible. */
     val totalBs: StateFlow<Double> = lineasState
         .map { ls -> ls.sumOf { it.precioBs * it.quantity } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0.0)
 
-    /**
-     * Total en USD. **null si algún producto del carrito aún no tiene precio
-     * en dólares**: sumar solo los que sí lo tienen daría un total menor al real.
-     * En ese caso se muestra Bs.
-     */
+    /** Total USD; null si falta precio USD en alguna línea (no sumar parcial). */
     val totalCec: StateFlow<Double?> = lineasState
         .map { ls ->
             when {
@@ -127,7 +120,7 @@ class CartViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Para el badge del NavigationBar: unidades, no líneas. */
+    /** Unidades, no líneas, para el badge. */
     val count: StateFlow<Int> = repo.cartUnitsCountFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -158,22 +151,17 @@ fun CartScreen(
         null
     }
 
-    // Quitar es reversible mientras el snackbar siga abierto: la línea vuelve
-    // con la cantidad exacta que tenía. Si se cierra sin tocar "Deshacer", no
-    // se restaura nada.
+    // Quitar reversible mientras el snackbar siga abierto; sin Deshacer no restaura.
     fun quitarConUndo(linea: CartLine) {
         vm.quitar(linea.productId)
         scope.launch {
-            // Si otro quita ya tenía su snackbar abierto, se cierra: el undo que
-            // importa es el de la última acción, no una cola de 10 s por línea.
+            // Cierra el snackbar anterior: el undo válido es la última acción.
             snackbarHostState.currentSnackbarData?.dismiss()
             val result = snackbarHostState.showSnackbar(
                 message = "«${formatearNombreProducto(linea.nombre)}» quitado",
                 actionLabel = "Deshacer",
                 withDismissAction = false,
-                // Con actionLabel, Material3 usa Indefinite por defecto: el
-                // snackbar no se iba nunca y los borrados se encolaban. 10 s
-                // alcanzan para deshacer sin bloquear el siguiente.
+                // Con actionLabel Material3 usa Indefinite; Long (10 s) alcanza para deshacer.
                 duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) {
@@ -203,7 +191,7 @@ fun CartScreen(
                 ),
             )
             if (!cargado) {
-                // Room todavía no respondió: un hueco honesto, no un vacío falso.
+                // Room aún no respondió: hueco honesto.
                 Box(Modifier.fillMaxWidth().weight(1f))
             } else if (lineas.isEmpty()) {
                 EstadoVacio(
@@ -226,9 +214,7 @@ fun CartScreen(
                     verticalArrangement = Arrangement.spacedBy(Espacio.s),
                 ) {
                     items(lineas, key = { it.productId }) { linea ->
-                        // Sin `remember(productId)`: las lambdas deben capturar la
-                        // línea actual, no la de la primera composición, porque el
-                        // undo restaura la cantidad vigente al momento de quitar.
+                        // Sin remember: las lambdas capturan la línea actual para el undo.
                         CartRow(
                             linea = linea,
                             modoMoneda = modoMoneda,
@@ -343,10 +329,8 @@ private fun CartRow(
     onQuitar: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // La fila se borra desde `onQuitar` en el gesto, no desde confirmValueChange:
-    // borrar ahí compite con la animación de settle y el renglón desaparecía
-    // a media transición. Además hay un camino sin gesto: el "−" del stepper en
-    // cantidad 1 quita la línea, que es lo que necesita un lector de pantalla.
+    // onQuitar desde el gesto: borrar en confirmValueChange corta el settle; el
+    // stepper en 1 también quita, camino accesible sin gesto.
     var descartada by remember { mutableStateOf(false) }
     val dismissState = rememberSwipeToDismissBoxState(
         positionalThreshold = { it * 0.4f },
@@ -359,9 +343,7 @@ private fun CartRow(
             }
         },
     )
-    // El estado del swipe es saveable y la fila deshecha vuelve con la misma
-    // key: si el gesto quedó guardado como descartado, se asienta para que la
-    // línea reaparezca entera en vez de fuera de pantalla.
+    // Si el estado saveable quedó descartado, reset para reaparecer entera.
     LaunchedEffect(Unit) {
         if (!descartada && dismissState.currentValue != SwipeToDismissBoxValue.Settled) {
             dismissState.reset()
@@ -395,14 +377,12 @@ private fun CartRow(
     ) {
         Card(
             shape = MaterialTheme.shapes.large,
-            // Sin borde: la jerarquía la da el tono del contenedor (DESIGN.md §3.2).
+            // Sin borde: jerarquía por tono de contenedor.
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Column(Modifier.fillMaxWidth().padding(Espacio.m)) {
-                // El nombre usa el ancho completo: antes el stepper y el importe
-                // le robaban la mitad de la fila y "Aceite de Oliva 250ml Extra
-                // Virgen" se cortaba en "Extra Vi…".
+
                 Text(
                     text = formatearNombreProducto(linea.nombre),
                     style = MaterialTheme.typography.titleMedium,
@@ -431,11 +411,7 @@ private fun CartRow(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        // El precio por unidad **solo si la cantidad no es 1**. Con
-                        // una unidad, el "Bs 855 c/u" y el importe de la línea son
-                        // el mismo número impreso dos veces, y en el screenshot se
-                        // leía "USD c/u 2,1" al lado de "USD 2,1": ruido puro. Con
-                        // dos o más unidades sí aporta información.
+                        // Precio por unidad solo con cantidad > 1: con 1 repite el importe.
                         if (linea.quantity > 1) {
                             val unitario = linea.preciosUnitarios(modoMoneda)
                             PriceText(
@@ -452,10 +428,7 @@ private fun CartRow(
     }
 }
 
-/**
- * Texto plano para compartir. El total usa USD si todos los ítems lo tienen;
- * si no, bolívares. El precio unitario se rotula por línea.
- */
+/** Texto plano para compartir; total USD si todas las líneas lo tienen, si no Bs. */
 private fun montoTexto(monto: com.dusk0382.cecosesolaprecios.ui.common.Monto): String =
     "${monto.moneda} ${formatBs(monto.valor)}"
 

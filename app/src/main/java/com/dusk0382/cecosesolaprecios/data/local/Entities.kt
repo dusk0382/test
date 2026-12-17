@@ -3,25 +3,17 @@ package com.dusk0382.cecosesolaprecios.data.local
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/**
- * Fila única por producto, fusionada entre las dos fuentes.
- *  - `fuente`: "repo" (precios.json), "api" (GraphQL oficial), "ambas".
- *  - Campos de enriquecimiento son nullables: solo la API oficial los aporta.
- */
+/** Fila única por producto fusionada de repo (precios.json) y api (GraphQL oficial). */
 @Entity(tableName = "products")
 data class ProductEntity(
     @PrimaryKey(autoGenerate = true)
     val localId: Long = 0,
-    /** id del scraper (ej. "51"); null si el producto solo existe en la API */
     val repoId: String? = null,
-    /** id _id de la API oficial; null si solo viene del repo */
     val apiId: String? = null,
 
     val nombre: String,
     val nombreNormalizado: String,
-    /** Rubro derivado del nombre (dominio/Rubros.kt), no el tag de la API.
-     *  Se calcula al insertar, nunca en la UI: así la grilla filtra por columna
-     *  indexable en vez de clasificar 527 filas por recomposición. */
+    /** Rubro derivado al insertar, no en UI: filtra por columna indexable. */
     val clase: String = "Otros",
     val precioBs: Double,
     val imagenUrl: String? = null,
@@ -32,10 +24,9 @@ data class ProductEntity(
     val presentacion: String? = null,
     val barcode: String? = null,
     val imagenGrandeUrl: String? = null,
-    /** Precio en dólares (CEC) actual — ≈ USD 1:1. */
+    /** Precio CEC (≈ USD 1:1). */
     val precioCec: Double? = null,
-    /** Precio CEC de la actualización anterior (solo API). El % de variación se
-     *  calcula de la misma moneda a los dos lados; Bs solo para mostrar. */
+    /** Variación % sobre CEC de ambos lados; Bs solo para mostrar. */
     val precioAnteriorCec: Double? = null,
     val updatedAt: String? = null,
 

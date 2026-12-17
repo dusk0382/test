@@ -12,12 +12,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * DTOs del GraphQL oficial: POST {query:"{ downloadFile }"} →
- * data.downloadFile es un STRING con el JSON real adentro.
- *
- * Defensivo por diseño: es una API interna no documentada. Todo lo que pueda
- * faltar o llegar con tipo raro (ids que a veces son int y a veces string,
- * montos como {"$numberDecimal":"1.68"}) se tolera sin romper el parseo.
+ * GraphQL oficial: `data.downloadFile` es un JSON string. API interna no
+ * documentada: tolerar campos ausentes y tipos raros (ids int/string,
+ * montos como {"$numberDecimal":"1.68"}).
  */
 
 @Serializable
@@ -85,12 +82,8 @@ data class PayloadProducto(
 @Serializable
 data class PayloadPrice(
     @SerialName("priceBase") val priceBase: PayloadMoney? = null,
-    // `oldPrice` NO es un monto pelado: llega con la misma forma que
-    // `pricePublished` (verificado contra el fixture real: los 527 productos lo
-    // traen y el precio anterior vive en `oldPrice.priceBase.amount`).
-    // Tiparlo como PayloadMoney hacía que `oldPrice.amount` fuera siempre
-    // null, y como la guarda de DeltaBadge sale temprano con null, la
-    // variación de precio no se mostró nunca — con el CI en verde.
+    // oldPrice repite la forma de pricePublished: el precio anterior vive en
+    // oldPrice.priceBase.amount; como PayloadMoney queda siempre null.
     @SerialName("oldPrice") val oldPrice: PayloadPrice? = null,
     val updatedAt: String? = null,
 )
@@ -121,6 +114,5 @@ object FlexIdSerializer : KSerializer<String?> {
     }
 }
 
-/** status puede venir en cualquier forma; aquí solo nos importa ACTIVE-ish */
 fun PayloadProducto.activo(): Boolean =
     status == null || status.equals("ACTIVE", ignoreCase = true)

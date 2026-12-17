@@ -5,19 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * Puerta de formato de nombres (DESIGN.md §6.3).
- *
- * El catálogo viene sucio: MAYÚSCULAS mezcladas con minúsculas, y la UI no
- * inventa. La regla es de una sola dirección — un nombre **enteramente** en
- * mayúsculas pasa a sentence case, uno que ya viene en mixta no se toca. Lo
- * segundo importa tanto como lo primero: "destrozar" una marca ("Rikesa" →
- * "Rikesa" está bien, pero "OSITO" → "Osito" también) es un error distinto.
- *
- * Este test antes solo se cubría de ref incidental dentro de `RubrosTest`. Con el
- * formateador aplicado hoy en tres pantallas (tarjeta, detalle y carrito) un
- * cambio suyo se ve en todas, así que deja de ser un detalle de la clasificación.
- */
+/** Regla: todo mayúsculas -> sentence case; mixto intacto para no romper marcas/siglas. */
 class FormatoNombreTest {
 
     @Test
@@ -29,8 +17,7 @@ class FormatoNombreTest {
 
     @Test
     fun `un nombre que ya viene en mixta no se toca`() {
-        // Si se destrozaran, "PREMIUM" dentro de un nombre mixto se volvería
-        // "Premium" y la marca deja de ser la marca.
+        // Mixto no se toca: PREMIUM sigue igual.
         assertEquals("Aceite de oliva_extra virgen", formatearNombreProducto("Aceite de oliva_extra virgen"))
         assertEquals("Leche PREMIUM", formatearNombreProducto("Leche PREMIUM"))
         assertEquals("Café 100%", formatearNombreProducto("Café 100%"))
@@ -43,13 +30,9 @@ class FormatoNombreTest {
 
     @Test
     fun `no rompe los nombres con numeros ni simbolos`() {
-        // "250GR" y "1LT" son parte del nombre real del catálogo: el formateador
-        // solo mira letras para decidir si TODO era mayúscula, así que un nombre
-        // con dígitos sigue siendo mayúscula y se convierte igual.
+        // Con dígitos sigue detectando mayúscula total (250GR/1LT).
         assertEquals("Galleta maria puig 250gr", formatearNombreProducto("GALLETA MARIA PUIG 250GR"))
-        // Ojo con la expectativa: sale "higienico" sin tilde, y es lo correcto. La
-        // fuente trae "HIGIENICO" sin acento, así que no hay información para
-        // recuperarlo — inventar la tilde sería mostrar algo que el dato no dice.
+        // La fuente no trae tilde; no inventarla.
         assertEquals("Papel higienico 1lt", formatearNombreProducto("PAPEL HIGIENICO 1LT"))
     }
 
@@ -59,12 +42,6 @@ class FormatoNombreTest {
         assertEquals("", formatearNombreProducto(""))
     }
 
-    /**
-     * El formateador se aplica en las TRES pantallas que muestran un producto.
-     * Antes el detalle y el carrito pintaban el nombre crudo, así que un producto
-     * en MAYÚSCULAS se veía en minúsculas en la grilla y en mayúsculas en su
-     * ficha: el mismo producto con dos nombres.
-     */
     @Test
     fun `es idempotente`() {
         val crudo = "ARROZ BLANCO TIPO A"
