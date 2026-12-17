@@ -9,6 +9,13 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+// Hilt 2.61 lee metadatos Kotlin hasta 2.4; Kotlin 2.5 genera metadatos 2.5.
+configurations.all {
+    resolutionStrategy {
+        force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")
+    }
+}
+
 android {
     namespace = "com.dusk0382.cecosesolaprecios"
     compileSdk {
