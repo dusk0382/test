@@ -2,4 +2,5 @@
 <resources>
     <!-- FondoClaro de Paleta.kt: el mismo que pinta Compose tras el primer frame. -->
     <color name="cecosesola_background">#FFF8F6</color>
+    <color name="ic_launcher_background">#FD4902</color>
 </resources>
