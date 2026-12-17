@@ -1,9 +1,14 @@
 package com.dusk0382.cecosesolaprecios.ui.detail
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -64,6 +69,7 @@ fun DetailScreen(
     val p = (estado as? EstadoDetalle.Listo)?.producto
     val fav by vm.esFavorito.collectAsStateWithLifecycle()
     val qty by vm.cantidadEnCarrito.collectAsStateWithLifecycle()
+    val motion = MaterialTheme.motionScheme
 
     Scaffold(
         // MainActivity ya aplicó los insets; sin esto el status bar se suma dos veces.
@@ -173,29 +179,30 @@ fun DetailScreen(
             }
 
             Spacer(Modifier.height(Espacio.m))
-            Crossfade(
+            AnimatedContent(
                 targetState = qty > 0,
-                animationSpec = tween(150),
+                transitionSpec = {
+                    (fadeIn(animationSpec = motion.defaultEffectsSpec()) +
+                        scaleIn(
+                            initialScale = 0.94f,
+                            animationSpec = motion.defaultSpatialSpec(),
+                        )) togetherWith
+                        (fadeOut(animationSpec = motion.fastEffectsSpec()) +
+                            scaleOut(
+                                targetScale = 0.94f,
+                                animationSpec = motion.fastSpatialSpec(),
+                            ))
+                },
                 label = "detalle-accion",
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.fillMaxWidth(),
             ) { enCarrito ->
                 if (enCarrito) {
-                    Surface(
-                        shape = MaterialTheme.shapes.large,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(Espacio.m),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Stepper(cantidad = qty, onCantidad = vm::setQuantity)
-                            Text(
-                                " en el carrito",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
+                        Stepper(cantidad = qty, onCantidad = vm::setQuantity)
                     }
                 } else {
                     BotonAgregar(

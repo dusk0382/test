@@ -9,7 +9,6 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.dusk0382.cecosesolaprecios.data.remote.HttpClients
-import com.dusk0382.cecosesolaprecios.data.sync.SyncScheduler
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -40,9 +39,4 @@ class CecosesolaApp : Application(), Configuration.Provider, SingletonImageLoade
             }
             .crossfade(0) // Coil 3 recibe duración en ms, no Boolean
             .build()
-
-    override fun onCreate() {
-        super.onCreate()
-        SyncScheduler.schedule(this)
-    }
 }

@@ -46,7 +46,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,7 +135,6 @@ class ScannerViewModel @Inject constructor(
 fun ScannerScreen(
     onFound: (Long) -> Unit,
     onNotFound: (String) -> Unit,
-    onBuscarManual: () -> Unit,
     onBack: () -> Unit,
     vm: ScannerViewModel = hiltViewModel(),
 ) {
@@ -279,16 +277,6 @@ fun ScannerScreen(
                         ),
                     )
                 }
-                if (error != null) {
-                    Spacer(Modifier.height(Espacio.s))
-                    OutlinedButton(
-                        onClick = onBuscarManual,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text("Buscar por nombre")
-                    }
-                }
             }
             if (tieneLinterna) {
                 Surface(
@@ -367,17 +355,6 @@ fun ScannerScreen(
                         .heightIn(min = 52.dp),
                 ) {
                     Text(if (denegadoPermanente) "Abrir ajustes" else "Dar permiso")
-                }
-                Spacer(Modifier.height(Espacio.s))
-                OutlinedButton(
-                    onClick = onBuscarManual,
-                    shape = MaterialTheme.shapes.large,
-                    modifier = Modifier
-                        .widthIn(max = 280.dp)
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                ) {
-                    Text("Buscar por nombre")
                 }
             }
         }

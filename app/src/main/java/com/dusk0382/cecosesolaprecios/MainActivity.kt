@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +38,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.dusk0382.cecosesolaprecios.data.prefs.ThemeMode
+import com.dusk0382.cecosesolaprecios.data.sync.SyncScheduler
 import com.dusk0382.cecosesolaprecios.nav.Dest
 import com.dusk0382.cecosesolaprecios.nav.Routes
 import com.dusk0382.cecosesolaprecios.ui.MainViewModel
@@ -67,6 +67,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // TargetSdk 35 fuerza edge-to-edge; llamarlo explícito fija los iconos de system bars.
         enableEdgeToEdge()
+        // WorkManager después del primer frame: no compite con el arranque en gama baja.
+        window.decorView.post { SyncScheduler.schedule(applicationContext) }
         setContent {
             // Tema y moneda viven aquí: un toggle recompone el árbol una vez.
             val mainVm: MainViewModel = hiltViewModel()
@@ -108,7 +110,9 @@ class MainActivity : ComponentActivity() {
  */
 private fun AppNav(mainVm: MainViewModel) {
     val navController = rememberNavController()
-    val destinos = listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito)
+    val motion = MaterialTheme.motionScheme
+    val destinos = remember { listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito) }
+    val rutasBarra = remember(destinos) { destinos.map { it.route }.toSet() }
     val backStack by navController.currentBackStackEntryAsState()
     val actual = backStack?.destination
 
@@ -121,7 +125,7 @@ private fun AppNav(mainVm: MainViewModel) {
     val scope = rememberCoroutineScope()
 
     val rutaActual = actual?.route
-    val barraVisible = rutaActual in destinos.map { it.route }
+    val barraVisible = rutaActual in rutasBarra
     val irA: (Dest) -> Unit = { d ->
         navController.navigate(d.route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
@@ -142,12 +146,11 @@ private fun AppNav(mainVm: MainViewModel) {
             NavHost(
                 navController = navController,
                 startDestination = Dest.Catalogo.route,
-                // Fade de 150 ms entre destinos: continuidad sin desplazar la grilla
-                // (caro en gama baja).
-                enterTransition = { fadeIn(tween(150)) },
-                exitTransition = { fadeOut(tween(150)) },
-                popEnterTransition = { fadeIn(tween(150)) },
-                popExitTransition = { fadeOut(tween(150)) },
+                // Fade entre destinos: continuidad sin desplazar la grilla (caro en gama baja).
+                enterTransition = { fadeIn(animationSpec = motion.defaultEffectsSpec()) },
+                exitTransition = { fadeOut(animationSpec = motion.fastEffectsSpec()) },
+                popEnterTransition = { fadeIn(animationSpec = motion.defaultEffectsSpec()) },
+                popExitTransition = { fadeOut(animationSpec = motion.fastEffectsSpec()) },
             ) {
                 composable(Dest.Catalogo.route) {
                     CatalogScreen(
@@ -210,14 +213,12 @@ private fun AppNav(mainVm: MainViewModel) {
                         },
                         onNotFound = { codigo ->
                             navController.popBackStack()
-                            // Buscar por dígitos del EAN no da resultados: el snackbar sugiere nombre.
                             scope.launch {
                                 snackbarHostState.showSnackbar(
-                                    "El código $codigo no está en la lista. Prueba a buscarlo por nombre.",
+                                    "El código $codigo no está en la lista.",
                                 )
                             }
                         },
-                        onBuscarManual = { irA(Dest.Catalogo) },
                         onBack = { navController.popBackStack() },
                     )
                 }
@@ -226,8 +227,10 @@ private fun AppNav(mainVm: MainViewModel) {
             // Overlay real: la barra flota sobre el contenido sin reservar franja en Scaffold.
             AnimatedVisibility(
                 visible = barraVisible,
-                enter = fadeIn(tween(150)) + slideInVertically(animationSpec = tween(150)) { it },
-                exit = fadeOut(tween(150)) + slideOutVertically(animationSpec = tween(150)) { it },
+                enter = fadeIn(animationSpec = motion.fastEffectsSpec()) +
+                    slideInVertically(animationSpec = motion.defaultSpatialSpec()) { it },
+                exit = fadeOut(animationSpec = motion.fastEffectsSpec()) +
+                    slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it },
                 modifier = Modifier.align(Alignment.BottomCenter),
             ) {
                 BarraNavegacionFlotante(

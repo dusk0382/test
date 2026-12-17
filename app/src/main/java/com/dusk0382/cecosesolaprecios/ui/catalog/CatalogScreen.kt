@@ -2,21 +2,24 @@ package com.dusk0382.cecosesolaprecios.ui.catalog
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,29 +29,37 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items as lazyItems
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -56,7 +67,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.semantics
@@ -79,13 +94,15 @@ import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import kotlinx.coroutines.flow.StateFlow
 
 /** Catálogo: buscador, filtros con badge y ajustes en la cabecera. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CatalogScreen(
     vm: CatalogViewModel,
     onOpenDetail: (Long) -> Unit,
     onSettings: () -> Unit = {},
 ) {
+    val motion = MaterialTheme.motionScheme
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
     val resultados by vm.resultados.collectAsStateWithLifecycle()
     val productos = resultados.productos
     val clasesSel by vm.clasesSel.collectAsStateWithLifecycle()
@@ -176,45 +193,61 @@ fun CatalogScreen(
         objetivoPendiente = null
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
         Column(Modifier.fillMaxSize()) {
-            // — Cabecera: título + acciones secundarias —
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = Espacio.l, end = Espacio.xs, top = Espacio.m),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Precios",
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                IconButton(onClick = { filtrosAbiertos = true }) {
-                    BadgedBox(
-                        badge = {
-                            if (clasesSel.isNotEmpty()) {
-                                Badge(containerColor = MaterialTheme.colorScheme.secondary) {
-                                    Text("${clasesSel.size}")
+            MediumFlexibleTopAppBar(
+                title = {
+                    Text(
+                        text = "Precios",
+                        style = MaterialTheme.typography.headlineSmall,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+                actions = {
+                    IconButton(onClick = { filtrosAbiertos = true }) {
+                        BadgedBox(
+                            badge = {
+                                AnimatedVisibility(
+                                    visible = clasesSel.isNotEmpty(),
+                                    enter = fadeIn(animationSpec = motion.fastEffectsSpec()) +
+                                        scaleIn(
+                                            initialScale = 0.6f,
+                                            animationSpec = motion.fastSpatialSpec(),
+                                        ),
+                                    exit = fadeOut(animationSpec = motion.fastEffectsSpec()) +
+                                        scaleOut(
+                                            targetScale = 0.6f,
+                                            animationSpec = motion.fastSpatialSpec(),
+                                        ),
+                                ) {
+                                    Badge(containerColor = MaterialTheme.colorScheme.secondary) {
+                                        Text("${clasesSel.size}")
+                                    }
                                 }
-                            }
-                        },
-                    ) {
+                            },
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_filter),
+                                contentDescription = "Filtros",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    IconButton(onSettings) {
                         Icon(
-                            painterResource(R.drawable.ic_filter),
-                            contentDescription = "Filtros",
+                            painterResource(R.drawable.ic_settings),
+                            contentDescription = "Ajustes",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                }
-                IconButton(onSettings) {
-                    Icon(
-                        painterResource(R.drawable.ic_settings),
-                        contentDescription = "Ajustes",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+                },
+                windowInsets = WindowInsets(0, 0, 0, 0),
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    scrolledContainerColor = MaterialTheme.colorScheme.background,
+                ),
+                scrollBehavior = scrollBehavior,
+            )
 
             // — Buscador: icono de búsqueda, texto, limpiar —
             CampoBusqueda(
@@ -235,6 +268,13 @@ fun CatalogScreen(
                             selected = true,
                             onClick = { vm.toggleClase(clase) },
                             label = { Text(etiquetaClase(clase)) },
+                            trailingIcon = {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription = "Quitar filtro",
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            },
                         )
                     }
                 }
@@ -244,7 +284,7 @@ fun CatalogScreen(
             PullToRefreshBox(
                 isRefreshing = sincronizando,
                 onRefresh = vm::refresh,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
                 // resultados.inicial: Room aún no respondió; no mostrar vacío falso.
                 if (resultados.inicial) {
@@ -252,7 +292,7 @@ fun CatalogScreen(
                 } else {
                     Crossfade(
                         targetState = productos.isEmpty(),
-                        animationSpec = tween(150),
+                        animationSpec = motion.fastEffectsSpec(),
                         label = "catalogo-estado",
                         modifier = Modifier.fillMaxSize(),
                     ) { vacio ->
@@ -333,6 +373,7 @@ fun CatalogScreen(
             conteoClasesFlow = vm.conteoClases,
             clasesSel = clasesSel,
             orden = orden,
+            conteoResultados = productos.size,
             onOrden = vm::onOrdenClick,
             onToggleClase = vm::toggleClase,
             onLimpiar = vm::limpiarFiltros,
@@ -409,8 +450,16 @@ private fun CampoBusqueda(
         )
         AnimatedVisibility(
             visible = hayTexto,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter = fadeIn(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                scaleIn(
+                    initialScale = 0.8f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                ),
+            exit = fadeOut(animationSpec = MaterialTheme.motionScheme.fastEffectsSpec()) +
+                scaleOut(
+                    targetScale = 0.8f,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                ),
         ) {
             IconButton(onClick = { onChange("") }) {
                 Icon(
@@ -467,70 +516,166 @@ private fun EstadoVacio(
     }
 }
 
-/** Hoja de filtros: orden segmentado y rubros con conteo, multi-selección. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** Hoja de filtros: orden y rubros con conteo, multi-selección y scroll. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HojaFiltros(
     conteoClasesFlow: StateFlow<List<ClaseConteo>>,
     clasesSel: Set<String>,
     orden: Orden,
+    conteoResultados: Int,
     onOrden: (Orden) -> Unit,
     onToggleClase: (String) -> Unit,
     onLimpiar: () -> Unit,
     onCerrar: () -> Unit,
 ) {
-    // Solo recolecta conteo con la hoja abierta.
     val conteoClases by conteoClasesFlow.collectAsStateWithLifecycle()
-    // Rubro elegido ausente del conteo se agrega con 0 para poder destildarlo.
     val opciones = (
         conteoClases +
             clasesSel
                 .filter { clase -> conteoClases.none { it.clase == clase } }
                 .map { ClaseConteo(clase = it, total = 0) }
         ).sortedByDescending { it.total }
-    ModalBottomSheet(onDismissRequest = onCerrar) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onCerrar, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = Espacio.l)
-                .padding(bottom = Espacio.xxl),
+                .padding(top = Espacio.s, bottom = Espacio.xxl),
         ) {
-            Text("Orden", style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(Espacio.s))
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                Orden.entries.forEachIndexed { i, o ->
-                    SegmentedButton(
-                        selected = orden == o,
-                        onClick = { onOrden(o) },
-                        shape = SegmentedButtonDefaults.itemShape(i, Orden.entries.size),
-                    ) {
-                        Text(o.label)
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(Espacio.xl))
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Rubros", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text("Filtros", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        if (conteoResultados == 1) "1 producto" else "$conteoResultados productos",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 TextButton(onClick = onLimpiar, enabled = clasesSel.isNotEmpty()) {
-                    Text("Limpiar todo")
+                    Text("Limpiar")
                 }
             }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                verticalArrangement = Arrangement.spacedBy(Espacio.s),
-            ) {
-                opciones.forEach { cc ->
-                    FilterChip(
-                        selected = cc.clase in clasesSel,
-                        onClick = { onToggleClase(cc.clase) },
-                        label = { Text("${etiquetaClase(cc.clase)} (${cc.total})") },
+
+            Spacer(Modifier.height(Espacio.xl))
+            Text("Ordenar por", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(Espacio.s))
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                Orden.entries.forEach { opcion ->
+                    FilaFiltro(
+                        seleccionado = orden == opcion,
+                        onClick = { onOrden(opcion) },
+                        role = Role.RadioButton,
+                        texto = opcion.label,
+                        radio = true,
                     )
                 }
             }
+
+            Spacer(Modifier.height(Espacio.xl))
+            Text("Rubros", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(Espacio.s))
+            Column(verticalArrangement = Arrangement.spacedBy(Espacio.s)) {
+                opciones.forEach { cc ->
+                    FilaFiltro(
+                        seleccionado = cc.clase in clasesSel,
+                        onClick = { onToggleClase(cc.clase) },
+                        role = Role.Checkbox,
+                        texto = etiquetaClase(cc.clase),
+                        conteo = cc.total,
+                        radio = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilaFiltro(
+    seleccionado: Boolean,
+    onClick: () -> Unit,
+    role: Role,
+    texto: String,
+    radio: Boolean,
+    conteo: Int? = null,
+) {
+    val motion = MaterialTheme.motionScheme
+    val fondo by animateColorAsState(
+        targetValue = if (seleccionado) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = motion.defaultEffectsSpec<Color>(),
+        label = "filtro-fondo",
+    )
+    val tinta by animateColorAsState(
+        targetValue = if (seleccionado) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        animationSpec = motion.defaultEffectsSpec<Color>(),
+        label = "filtro-tinta",
+    )
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = Espacio.toqueMinimo)
+            .clip(MaterialTheme.shapes.large)
+            .background(fondo)
+            .selectable(
+                selected = seleccionado,
+                onClick = onClick,
+                role = role,
+            )
+            .padding(horizontal = Espacio.s),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (radio) {
+            RadioButton(
+                selected = seleccionado,
+                onClick = null,
+                colors = RadioButtonDefaults.colors(
+                    selectedColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        } else {
+            Checkbox(
+                checked = seleccionado,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    checkmarkColor = MaterialTheme.colorScheme.secondaryContainer,
+                    uncheckedColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                ),
+            )
+        }
+        Spacer(Modifier.width(Espacio.xs))
+        Text(
+            texto,
+            style = MaterialTheme.typography.titleMedium,
+            color = tinta,
+            modifier = Modifier.weight(1f),
+        )
+        if (conteo != null) {
+            Text(
+                "$conteo",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (seleccionado) {
+                    MaterialTheme.colorScheme.onSecondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
         }
     }
 }

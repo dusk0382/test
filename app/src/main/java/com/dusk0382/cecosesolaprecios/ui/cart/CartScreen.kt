@@ -50,15 +50,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.dusk0382.cecosesolaprecios.data.local.CartLine
 import com.dusk0382.cecosesolaprecios.data.prefs.CurrencyMode
+import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.ui.common.EstadoVacio
@@ -72,10 +76,12 @@ import com.dusk0382.cecosesolaprecios.ui.common.lineaPrecio
 import com.dusk0382.cecosesolaprecios.ui.common.preciosUnitarios
 import com.dusk0382.cecosesolaprecios.ui.common.totalesCarrito
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
+import com.dusk0382.cecosesolaprecios.ui.theme.TintaSobrePlato
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -382,13 +388,39 @@ private fun CartRow(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         ) {
             Column(Modifier.fillMaxWidth().padding(Espacio.m)) {
-
-                Text(
-                    text = formatearNombreProducto(linea.nombre),
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = PlatoImagen,
+                        modifier = Modifier.size(56.dp),
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_image_placeholder),
+                                contentDescription = null,
+                                tint = TintaSobrePlato.copy(alpha = 0.25f),
+                                modifier = Modifier.size(24.dp),
+                            )
+                            AsyncImage(
+                                model = linea.imagenUrl,
+                                contentDescription = null,
+                                contentScale = ContentScale.Fit,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(Espacio.m))
+                    Text(
+                        text = formatearNombreProducto(linea.nombre),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
                 Spacer(Modifier.height(Espacio.s))
                 Row(
                     Modifier.fillMaxWidth(),

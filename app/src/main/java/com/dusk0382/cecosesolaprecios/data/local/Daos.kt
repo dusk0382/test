@@ -132,7 +132,8 @@ interface CartDao {
     @Query(
         """
         SELECT c.productId AS productId, c.quantity AS quantity, p.nombre AS nombre,
-               p.precioBs AS precioBs, p.precioCec AS precioCec
+               p.precioBs AS precioBs, p.precioCec AS precioCec,
+               COALESCE(p.imagenUrl, p.imagenGrandeUrl) AS imagenUrl
         FROM cart_items c JOIN products p ON p.localId = c.productId
         ORDER BY c.addedAt
         """
@@ -182,6 +183,7 @@ data class CartLine(
     val precioBs: Double,
     /** Precio USD; null hasta el enriquecimiento de la API. */
     val precioCec: Double?,
+    val imagenUrl: String? = null,
 )
 
 @Dao

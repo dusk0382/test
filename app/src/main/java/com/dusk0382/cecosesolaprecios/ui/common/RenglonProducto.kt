@@ -1,26 +1,35 @@
 package com.dusk0382.cecosesolaprecios.ui.common
 
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -62,14 +71,7 @@ fun RenglonProducto(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column(
-            Modifier.animateContentSize(
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioNoBouncy,
-                    stiffness = Spring.StiffnessMediumLow,
-                ),
-            ),
-        ) {
+        Column {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -167,16 +169,50 @@ private fun ControlCarrito(
     onCantidad: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    if (cantidad > 0) {
-        Box(modifier, contentAlignment = Alignment.Center) {
-            Stepper(cantidad = cantidad, onCantidad = onCantidad)
+    val motion = MaterialTheme.motionScheme
+    AnimatedContent(
+        targetState = cantidad > 0,
+        transitionSpec = {
+            (fadeIn(motion.defaultEffectsSpec()) +
+                scaleIn(initialScale = 0.94f, animationSpec = motion.defaultSpatialSpec())) togetherWith
+                (fadeOut(motion.fastEffectsSpec()) +
+                    scaleOut(targetScale = 0.94f, animationSpec = motion.fastSpatialSpec()))
+        },
+        label = "control-carrito",
+        contentAlignment = Alignment.Center,
+        modifier = modifier,
+    ) { agregado ->
+        if (agregado) {
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Espacio.toqueMinimo)
+                        .padding(horizontal = Espacio.s),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Filled.ShoppingCart,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(Modifier.width(Espacio.xs))
+                    Text("Agregado", style = MaterialTheme.typography.titleMedium)
+                }
+            }
+        } else {
+            BotonAgregar(
+                onClick = { onCantidad(1) },
+                modifier = Modifier.fillMaxWidth(),
+                texto = "Agregar",
+                alturaMinima = Espacio.toqueMinimo,
+            )
         }
-    } else {
-        BotonAgregar(
-            onClick = { onCantidad(1) },
-            modifier = modifier,
-            texto = "Agregar",
-            alturaMinima = Espacio.toqueMinimo,
-        )
     }
 }
