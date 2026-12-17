@@ -307,7 +307,7 @@ class ProductRepository @Inject constructor(
      * versión solo evita reescribir las ~527 filas cuando el catálogo no cambió.
      * Antes retornaba antes de tocar meta, así que un cambio de tasa sin cambio
      * de versión no se aplicaba nunca y el toggle USD quedaba con precios
-     * solidarios viejos. `API_SYNC_AT` se sella en toda descarga exitosa (última
+     * en dólares viejos. `API_SYNC_AT` se sella en toda descarga exitosa (última
      * verificación real) y no cuenta como "cambio" para el valor de retorno.
      *
      * Un fallo de red o de parseo lanza y lo distingue: el worker reintenta solo

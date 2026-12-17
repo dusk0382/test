@@ -18,6 +18,8 @@ sealed class Dest(val route: String, val label: String, val selectedIcon: ImageV
 object Routes {
     const val DETALLE = "detalle/{productId}"
     const val AJUSTES = "ajustes"
+    const val APARIENCIA = "ajustes/apariencia"
+    const val PRECIOS_AJUSTES = "ajustes/precios"
     const val ESCANER = "escaner"
     fun detalle(id: Long) = "detalle/$id"
 }

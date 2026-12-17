@@ -186,7 +186,7 @@ object MergeEngine {
                 nombreNormalizado = normalizarNombre(e.nombre),
                 clase = rubroDe(e.nombre, listOfNotNull(e.categoria)).name,
                 // Sin tasa oficial no hay forma honesta de expresar un precio
-                // solidario en Bs. Antes se usaba `?: 1.0`, que pintaba "Bs 1,68"
+                // en Bs. Antes se usaba `?: 1.0`, que pintaba "Bs 1,68"
                 // para un producto de 1,68 USD: un precio 500 veces menor al real
                 // que el usuario leía como si fuera el del producto. Con 0.0 la
                 // tarjeta muestra Bs 0,00 y no inventa un número.

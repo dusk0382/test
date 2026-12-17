@@ -27,10 +27,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -49,9 +52,13 @@ import com.dusk0382.cecosesolaprecios.ui.cart.CartScreen
 import com.dusk0382.cecosesolaprecios.ui.cart.CartViewModel
 import com.dusk0382.cecosesolaprecios.ui.catalog.CatalogScreen
 import com.dusk0382.cecosesolaprecios.ui.catalog.CatalogViewModel
+import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
+import com.dusk0382.cecosesolaprecios.ui.common.LocalShowDelta
 import com.dusk0382.cecosesolaprecios.ui.detail.DetailScreen
 import com.dusk0382.cecosesolaprecios.ui.favorites.FavoritesScreen
 import com.dusk0382.cecosesolaprecios.ui.scanner.ScannerScreen
+import com.dusk0382.cecosesolaprecios.ui.settings.AparienciaScreen
+import com.dusk0382.cecosesolaprecios.ui.settings.PreciosSettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.SettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.theme.CecosesolaTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -74,16 +81,29 @@ class MainActivity : ComponentActivity() {
             // cambia, así que un toggle recompone el árbol una vez, no por frame.
             val mainVm: MainViewModel = hiltViewModel()
             val themeMode by mainVm.themeMode.collectAsStateWithLifecycle()
+            val textSizeMode by mainVm.textSizeMode.collectAsStateWithLifecycle()
+            val currencyMode by mainVm.currencyMode.collectAsStateWithLifecycle()
+            val showDelta by mainVm.showDelta.collectAsStateWithLifecycle()
 
             val oscuro = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
+            val densidadBase = LocalDensity.current
 
             CecosesolaTheme(darkTheme = oscuro) {
-                Surface(color = MaterialTheme.colorScheme.background) {
-                    AppNav(mainVm)
+                CompositionLocalProvider(
+                    LocalDensity provides Density(
+                        densidadBase.density,
+                        densidadBase.fontScale * textSizeMode.scale,
+                    ),
+                    LocalCurrencyMode provides currencyMode,
+                    LocalShowDelta provides showDelta,
+                ) {
+                    Surface(color = MaterialTheme.colorScheme.background) {
+                        AppNav(mainVm)
+                    }
                 }
             }
         }
@@ -240,6 +260,20 @@ private fun AppNav(mainVm: MainViewModel) {
                     // guardado: con tema oscuro y USD activados se veía el
                     // parpadeo de "Sistema" y el interruptor apagado.
                     SettingsScreen(
+                        onBack = { navController.popBackStack() },
+                        onApariencia = { navController.navigate(Routes.APARIENCIA) },
+                        onPrecios = { navController.navigate(Routes.PRECIOS_AJUSTES) },
+                        mainVm = mainVm,
+                    )
+                }
+                composable(Routes.APARIENCIA) {
+                    AparienciaScreen(
+                        onBack = { navController.popBackStack() },
+                        mainVm = mainVm,
+                    )
+                }
+                composable(Routes.PRECIOS_AJUSTES) {
+                    PreciosSettingsScreen(
                         onBack = { navController.popBackStack() },
                         mainVm = mainVm,
                     )

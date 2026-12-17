@@ -20,7 +20,7 @@ import androidx.compose.ui.unit.sp
 val Typography = Typography(
     headlineMedium = TextStyle(
         fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.ExtraBold,
+        fontWeight = FontWeight.Bold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
     ),
@@ -82,3 +82,6 @@ val PrecioTarjeta: TextStyle = Typography.titleLarge.copy(
 
 /** Cifra secundaria (total del carrito, precio por unidad) sin robar jerarquía. */
 val PrecioApoyo: TextStyle = Typography.titleMedium.copy(fontFeatureSettings = "tnum")
+
+/** Equivalente en la otra moneda: se lee, pero no compite con el precio principal. */
+val PrecioSecundario: TextStyle = Typography.bodyMedium.copy(fontFeatureSettings = "tnum")

@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,7 @@ import com.dusk0382.cecosesolaprecios.data.local.ProductEntity
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
 import com.dusk0382.cecosesolaprecios.ui.theme.TintaSobrePlato
 
 /**
@@ -55,6 +53,7 @@ fun RenglonProducto(
     modifier: Modifier = Modifier,
 ) {
     val nombre = remember(producto.nombre) { formatearNombreProducto(producto.nombre) }
+    val moneda = LocalCurrencyMode.current
 
     Card(
         onClick = onClick,
@@ -103,19 +102,31 @@ fun RenglonProducto(
 
                 Spacer(Modifier.height(Espacio.xs))
 
-                val (precio, moneda) = producto.precioMostrado()
+                val precios = producto.preciosVisibles(moneda)
                 PriceText(
-                    valor = precio,
-                    prefix = moneda,
+                    valor = precios.principal.valor,
+                    prefix = precios.principal.moneda,
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.fillMaxWidth(),
                 )
+                precios.secundario?.let { secundario ->
+                    Spacer(Modifier.height(Espacio.minimo))
+                    PriceText(
+                        valor = secundario.valor,
+                        prefix = secundario.moneda,
+                        style = PrecioSecundario,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
 
                 Spacer(Modifier.height(Espacio.s))
 
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-                    ControlCarrito(cantidad = cantidad, onCantidad = onCantidad)
-                }
+                ControlCarrito(
+                    cantidad = cantidad,
+                    onCantidad = onCantidad,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -147,18 +158,18 @@ private fun IconoFavorito(
 private fun ControlCarrito(
     cantidad: Int,
     onCantidad: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     if (cantidad > 0) {
-        Stepper(cantidad = cantidad, onCantidad = onCantidad)
-    } else {
-        FilledIconButton(
-            onClick = { onCantidad(1) },
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = "Agregar al carrito", modifier = Modifier.size(20.dp))
+        Box(modifier, contentAlignment = Alignment.Center) {
+            Stepper(cantidad = cantidad, onCantidad = onCantidad)
         }
+    } else {
+        BotonAgregar(
+            onClick = { onCantidad(1) },
+            modifier = modifier,
+            texto = "Agregar",
+            alturaMinima = Espacio.toqueMinimo,
+        )
     }
 }

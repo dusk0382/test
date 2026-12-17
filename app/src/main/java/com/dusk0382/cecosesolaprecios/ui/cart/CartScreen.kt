@@ -57,15 +57,20 @@ import androidx.lifecycle.viewModelScope
 import com.dusk0382.cecosesolaprecios.data.local.CartLine
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
-import com.dusk0382.cecosesolaprecios.ui.common.formatBs
-import com.dusk0382.cecosesolaprecios.ui.common.importeLinea
-import com.dusk0382.cecosesolaprecios.ui.common.precioMostrado
-import com.dusk0382.cecosesolaprecios.ui.common.Stepper
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
-import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.data.prefs.CurrencyMode
+import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
 import com.dusk0382.cecosesolaprecios.ui.common.PriceText
+import com.dusk0382.cecosesolaprecios.ui.common.Stepper
+import com.dusk0382.cecosesolaprecios.ui.common.formatBs
+import com.dusk0382.cecosesolaprecios.ui.common.importeVisibles
+import com.dusk0382.cecosesolaprecios.ui.common.lineaPrecio
+import com.dusk0382.cecosesolaprecios.ui.common.preciosUnitarios
+import com.dusk0382.cecosesolaprecios.ui.common.totalesCarrito
+import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -134,15 +139,16 @@ class CartViewModel @Inject constructor(
 fun CartScreen(vm: CartViewModel = hiltViewModel()) {
     val lineas by vm.lineas.collectAsStateWithLifecycle()
     val cargado by vm.cargado.collectAsStateWithLifecycle()
-    val totalBs by vm.totalBs.collectAsStateWithLifecycle()
-    val totalCec by vm.totalCec.collectAsStateWithLifecycle()
+    val modoMoneda = LocalCurrencyMode.current
     val context = LocalContext.current
     var confirmarVaciar by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    // El total se muestra en USD si todos los ítems tienen precio en dólares.
-    val mostrarTotalUsd = totalCec != null
+    val totales = if (cargado) {
+        totalesCarrito(lineas.map { it.lineaPrecio() }, modoMoneda)
+    } else {
+        null
+    }
 
     // Quitar es reversible mientras el snackbar siga abierto: la línea vuelve
     // con la cantidad exacta que tenía. Si se cierra sin tocar "Deshacer", no
@@ -196,6 +202,7 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
                         // undo restaura la cantidad vigente al momento de quitar.
                         CartRow(
                             linea = linea,
+                            modoMoneda = modoMoneda,
                             onQty = { q ->
                                 if (q <= 0) quitarConUndo(linea)
                                 else vm.setQuantity(linea.productId, q)
@@ -206,7 +213,7 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
                 }
             }
 
-            if (lineas.isNotEmpty()) {
+            if (lineas.isNotEmpty() && totales != null) {
                 Spacer(Modifier.height(Espacio.s))
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.s),
@@ -215,26 +222,36 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
                 ) {
                     Column {
                         Text("Total", style = MaterialTheme.typography.titleMedium)
-                        if (totalCec == null && lineas.isNotEmpty()) {
+                        if (totales.faltanUsd) {
                             Text(
-                                "Algunos productos sin precio en dólares",
+                                "Faltan precios en dólares",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     }
-                    PriceText(
-                        valor = if (mostrarTotalUsd) totalCec!! else totalBs,
-                        prefix = if (mostrarTotalUsd) "USD" else "Bs",
-                        style = PrecioDetalle,
-                    )
+                    Column(horizontalAlignment = Alignment.End) {
+                        PriceText(
+                            valor = totales.principal.valor,
+                            prefix = totales.principal.moneda,
+                            style = PrecioDetalle,
+                        )
+                        totales.secundario?.let { secundario ->
+                            PriceText(
+                                valor = secundario.valor,
+                                prefix = secundario.moneda,
+                                style = PrecioApoyo,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = Espacio.m, vertical = Espacio.s),
                     horizontalArrangement = Arrangement.spacedBy(Espacio.s),
                 ) {
                     Button(
-                        onClick = { compartirCarrito(context, lineas) },
+                        onClick = { compartirCarrito(context, lineas, modoMoneda) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
@@ -267,7 +284,12 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CartRow(linea: CartLine, onQty: (Int) -> Unit, onQuitar: () -> Unit) {
+private fun CartRow(
+    linea: CartLine,
+    modoMoneda: CurrencyMode,
+    onQty: (Int) -> Unit,
+    onQuitar: () -> Unit,
+) {
     // La fila se borra desde `onQuitar` en el gesto, no desde confirmValueChange:
     // borrar ahí compite con la animación de settle y el renglón desaparecía
     // a media transición. Además hay un camino sin gesto: el "−" del stepper en
@@ -332,22 +354,30 @@ private fun CartRow(linea: CartLine, onQty: (Int) -> Unit, onQuitar: () -> Unit)
                     Stepper(cantidad = linea.quantity, onCantidad = onQty)
                     Spacer(Modifier.weight(1f))
                     Column(horizontalAlignment = Alignment.End) {
-                        val (importe, monedaLinea) = linea.importeLinea()
+                        val importe = linea.importeVisibles(modoMoneda)
                         PriceText(
-                            valor = importe,
-                            prefix = monedaLinea,
+                            valor = importe.principal.valor,
+                            prefix = importe.principal.moneda,
                             style = PrecioTarjeta,
                         )
+                        importe.secundario?.let { secundario ->
+                            PriceText(
+                                valor = secundario.valor,
+                                prefix = secundario.moneda,
+                                style = PrecioSecundario,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         // El precio por unidad **solo si la cantidad no es 1**. Con
                         // una unidad, el "Bs 855 c/u" y el importe de la línea son
                         // el mismo número impreso dos veces, y en el screenshot se
                         // leía "USD c/u 2,1" al lado de "USD 2,1": ruido puro. Con
                         // dos o más unidades sí aporta información.
                         if (linea.quantity > 1) {
-                            val (unitario, moneda) = linea.precioMostrado()
+                            val unitario = linea.preciosUnitarios(modoMoneda)
                             PriceText(
-                                valor = unitario,
-                                prefix = "$moneda c/u",
+                                valor = unitario.principal.valor,
+                                prefix = "${unitario.principal.moneda} c/u",
                                 style = PrecioApoyo,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -363,23 +393,26 @@ private fun CartRow(linea: CartLine, onQty: (Int) -> Unit, onQuitar: () -> Unit)
  * Texto plano para compartir. El total usa USD si todos los ítems lo tienen;
  * si no, bolívares. El precio unitario se rotula por línea.
  */
-private fun compartirCarrito(context: Context, lineas: List<CartLine>) {
-    val usarUsd = lineas.isNotEmpty() && lineas.all { it.precioCec != null }
+private fun montoTexto(monto: com.dusk0382.cecosesolaprecios.ui.common.Monto): String =
+    "${monto.moneda} ${formatBs(monto.valor)}"
+
+private fun compartirCarrito(
+    context: Context,
+    lineas: List<CartLine>,
+    modoMoneda: CurrencyMode,
+) {
+    val totales = totalesCarrito(lineas.map { it.lineaPrecio() }, modoMoneda) ?: return
     val sb = StringBuilder()
-    sb.append("Mi carrito — precios Cecosesola\n\n")
+    sb.append("Carrito de Cecosesola\n\n")
     lineas.forEach { l ->
-        val (precio, moneda) = if (usarUsd) (l.precioCec!! to "USD") else (l.precioBs to "Bs")
-        sb.append("• ${formatearNombreProducto(l.nombre)} ×${l.quantity} = $moneda ${formatBs(precio * l.quantity)}\n")
+        val importe = l.importeVisibles(modoMoneda)
+        sb.append("${formatearNombreProducto(l.nombre)} ×${l.quantity} = ${montoTexto(importe.principal)}")
+        importe.secundario?.let { sb.append(" (${montoTexto(it)})") }
+        sb.append("\n")
     }
-    val totalTexto = if (usarUsd) {
-        "USD ${formatBs(lineas.sumOf { it.precioCec!! * it.quantity })}"
-    } else {
-        "Bs ${formatBs(lineas.sumOf { it.precioBs * it.quantity })}"
-    }
-    sb.append("\nTotal: $totalTexto")
-    if (!usarUsd && lineas.any { it.precioCec != null }) {
-        sb.append("\n(Algunos productos no tienen precio en dólares; se muestran en bolívares.)")
-    }
+    sb.append("\nTotal: ${montoTexto(totales.principal)}")
+    totales.secundario?.let { sb.append(" (${montoTexto(it)})") }
+    if (totales.faltanUsd) sb.append("\nFaltan precios en dólares.")
 
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"

@@ -19,8 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -35,25 +33,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.dusk0382.cecosesolaprecios.domain.esBarcodeValido
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
+import com.dusk0382.cecosesolaprecios.ui.common.BotonAgregar
 import com.dusk0382.cecosesolaprecios.ui.common.DeltaBadge
 import com.dusk0382.cecosesolaprecios.ui.common.FilaDato
+import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
+import com.dusk0382.cecosesolaprecios.ui.common.LocalShowDelta
 import com.dusk0382.cecosesolaprecios.ui.common.PriceText
 import com.dusk0382.cecosesolaprecios.ui.common.Stepper
+import com.dusk0382.cecosesolaprecios.ui.common.formatearFechaIso
+import com.dusk0382.cecosesolaprecios.ui.common.preciosVisibles
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import com.dusk0382.cecosesolaprecios.ui.theme.PlatoImagen
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
-import com.dusk0382.cecosesolaprecios.ui.common.formatBs
-import com.dusk0382.cecosesolaprecios.ui.common.formatFechaHora
-import com.dusk0382.cecosesolaprecios.ui.common.formatearFechaIso
-import com.dusk0382.cecosesolaprecios.ui.common.precioMostrado
-import com.dusk0382.cecosesolaprecios.ui.theme.LocalColoresPrecio
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -158,17 +157,70 @@ fun DetailScreen(
             }
 
             Spacer(Modifier.height(Espacio.m))
-            val (precio, moneda) = prod.precioMostrado()
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Espacio.m),
+            val modoMoneda = LocalCurrencyMode.current
+            val mostrarDelta = LocalShowDelta.current
+            val precios = prod.preciosVisibles(modoMoneda)
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 PriceText(
-                    valor = precio,
-                    prefix = moneda,
-                    style = PrecioDetalle.copy(fontWeight = FontWeight.ExtraBold),
+                    valor = precios.principal.valor,
+                    prefix = precios.principal.moneda,
+                    style = PrecioDetalle,
                 )
-                DeltaBadge(prod.precioCec, prod.precioAnteriorCec) // CEC↔CEC: misma moneda
+                if (precios.secundario != null || mostrarDelta) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                    ) {
+                        precios.secundario?.let { secundario ->
+                            PriceText(
+                                valor = secundario.valor,
+                                prefix = secundario.moneda,
+                                style = PrecioApoyo,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (mostrarDelta) {
+                            DeltaBadge(prod.precioCec, prod.precioAnteriorCec)
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(Espacio.m))
+            Crossfade(
+                targetState = qty > 0,
+                animationSpec = tween(150),
+                label = "detalle-accion",
+            ) { enCarrito ->
+                if (enCarrito) {
+                    Surface(
+                        shape = MaterialTheme.shapes.large,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(Espacio.m),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Stepper(cantidad = qty, onCantidad = vm::setQuantity)
+                            Text(
+                                " en el carrito",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            )
+                        }
+                    }
+                } else {
+                    BotonAgregar(
+                        onClick = { vm.setQuantity(1) },
+                        texto = "Agregar al carrito",
+                        alturaMinima = 56.dp,
+                    )
+                }
             }
 
             val filas = buildList {
@@ -195,48 +247,6 @@ fun DetailScreen(
                         verticalArrangement = Arrangement.spacedBy(Espacio.s),
                     ) {
                         filas.forEach { (etiqueta, valor) -> FilaDato(etiqueta, valor) }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(Espacio.xl))
-            Crossfade(
-                targetState = qty > 0,
-                animationSpec = tween(150),
-                label = "detalle-accion",
-            ) { enCarrito ->
-                if (enCarrito) {
-                    Surface(
-                        shape = MaterialTheme.shapes.extraLarge,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(Espacio.m),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Stepper(cantidad = qty, onCantidad = vm::setQuantity)
-                            Text(
-                                " en el carrito",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            )
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = { vm.setQuantity(1) },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = Espacio.toqueMinimo),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                        ),
-                    ) {
-                        Text(
-                            "Agregar al carrito",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        )
                     }
                 }
             }

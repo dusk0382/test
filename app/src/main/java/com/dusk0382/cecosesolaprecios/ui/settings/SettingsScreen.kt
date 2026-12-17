@@ -1,12 +1,11 @@
 package com.dusk0382.cecosesolaprecios.ui.settings
 
 import android.util.Log
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,16 +15,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -40,7 +37,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.dusk0382.cecosesolaprecios.data.prefs.ThemeMode
 import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
 import com.dusk0382.cecosesolaprecios.ui.MainViewModel
 import com.dusk0382.cecosesolaprecios.ui.common.FilaDato
@@ -74,9 +70,7 @@ data class EstadoDatos(
      * como "nunca": en la **primera composición** —antes de que las cuatro
      * lecturas asíncronas de Room terminen— la pantalla decía "Lista base
      * (mirror) — nunca" y "Enriquecido (oficial) — nunca" para datos que sí
-     * existían, y ocultaba el interruptor de USD por `tasaVed == null`. Un
-     * usuario que tocara "Verificar datos" en ese frame recibía un mensaje
-     * engañoso. "Todavía no sé" no es "nunca": son dos estados distintos.
+     * existían. "Todavía no sé" no es "nunca": son dos estados distintos.
      */
     val cargado: Boolean = false,
 )
@@ -129,13 +123,13 @@ class SettingsViewModel @Inject constructor(
                     .isSuccess
                 if (ok) repo.requestEnrich()
                 mensaje = if (ok) {
-                    "Lista base actualizada. Enriqueciendo en segundo plano…"
+                    "Precios actualizados. Descargando precios en dólares…"
                 } else {
-                    "No se pudo contactar la lista. Revisa tu conexión."
+                    "No se pudo actualizar. Revisa tu conexión."
                 }
             } catch (e: Exception) {
                 Log.e("CecoSync", "verificar: ${e.message}", e)
-                mensaje = "No se pudo verificar. Revisa tu conexión."
+                mensaje = "No se pudo actualizar. Revisa tu conexión."
             } finally {
                 _estado.update {
                     it.copy(verificando = false, mensaje = mensaje)
@@ -157,10 +151,10 @@ class SettingsViewModel @Inject constructor(
             var mensaje: String? = null
             try {
                 repo.resetEnrichment()
-                mensaje = "Enriquecimiento borrado. Descargando la lista oficial en segundo plano…"
+                mensaje = "Precios en dólares borrados. Se descargarán de nuevo en segundo plano."
             } catch (e: Exception) {
                 Log.e("CecoSync", "reconstruir: ${e.message}", e)
-                mensaje = "No se pudo reconstruir. Revisá tu conexión."
+                mensaje = "No se pudo descargar. Revisa tu conexión."
             } finally {
                 _estado.update { it.copy(reconstruyendo = false, mensaje = mensaje) }
             }
@@ -173,15 +167,17 @@ class SettingsViewModel @Inject constructor(
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
+    onApariencia: () -> Unit,
+    onPrecios: () -> Unit,
     mainVm: MainViewModel = hiltViewModel(),
     vm: SettingsViewModel = hiltViewModel(),
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val themeMode by mainVm.themeMode.collectAsStateWithLifecycle()
-    var confirmarReconstruccion by remember { mutableStateOf(false) }
+    val currencyMode by mainVm.currencyMode.collectAsStateWithLifecycle()
+    var confirmarDescarga by remember { mutableStateOf(false) }
 
-    // Pasadas 12 h, el precio en dólares puede estar desactualizado
-    // sin color de error. Sin fecha de enriquecimiento también se avisa.
+    // Pasadas 12 h, el precio en dólares puede estar desactualizado.
     val enrichViejo = estado.cargado &&
         (estado.milisApi?.let { System.currentTimeMillis() - it > 12L * 60 * 60 * 1000 } ?: true)
 
@@ -202,43 +198,67 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(insets)
                 .verticalScroll(rememberScrollState())
-                .padding(Espacio.l),
+                .padding(horizontal = Espacio.l),
         ) {
-            Seccion("Datos")
-            val pendiente = if (estado.cargado) "nunca" else "leyendo…"
-            // El mirror guarda "2026-09-26 19:00:24" crudo y la API oficial guarda
-            // epoch millis. Mostrar uno en ISO y el otro con "26/09/2026 a las
-            // 01:43" en la misma columna era directamente comparable en el
-            // screenshot y no encajaba. Los dos pasan por el mismo formateador.
-            FilaDato("Lista base (mirror)", estado.fechaRepo?.let(::formatearFechaMirror) ?: pendiente)
-            FilaDato(
-                "Enriquecido (oficial)",
-                estado.milisApi?.let(::formatFechaHora) ?: pendiente,
+            Spacer(Modifier.height(Espacio.s))
+
+            FilaNavegacion(
+                titulo = "Apariencia",
+                resumen = themeMode.etiqueta(),
+                onClick = onApariencia,
             )
-            if (enrichViejo) {
-                Text(
-                    if (estado.milisApi == null) {
-                        "Sin precio en dólares actualizado. Verificá datos antes de usarlo."
-                    } else {
-                        "Precio en dólares desactualizado (más de 12 h). Verificá datos antes de usarlo."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = Espacio.xs),
-                )
-            }
-            FilaDato("Productos", estado.productos?.toString() ?: "leyendo…")
-            estado.tasaVed?.let { tasa ->
-                FilaDato("Tasa de cambio", "1 USD = Bs ${formatBs(tasa)}")
-            }
-            if (estado.ferias.isNotEmpty()) {
-                FilaDatoBloque("Ferias", estado.ferias.joinToString(", "))
+
+            Spacer(Modifier.height(Espacio.m))
+
+            FilaNavegacion(
+                titulo = "Precios",
+                resumen = currencyMode.resumen(),
+                onClick = onPrecios,
+            )
+
+            SeccionAjustes("Datos")
+            val pendiente = if (estado.cargado) "nunca" else "leyendo…"
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(Espacio.l)) {
+                    FilaDato(
+                        "Precios actualizados",
+                        estado.fechaRepo?.let(::formatearFechaMirror) ?: pendiente,
+                    )
+                    FilaDato(
+                        "Precios en dólares",
+                        estado.milisApi?.let(::formatFechaHora) ?: pendiente,
+                    )
+                    if (enrichViejo) {
+                        Text(
+                            if (estado.milisApi == null) {
+                                "Sin precios en dólares."
+                            } else {
+                                "Precios en dólares desactualizados."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = Espacio.xs),
+                        )
+                    }
+                    FilaDato("Productos", estado.productos?.toString() ?: "leyendo…")
+                    estado.tasaVed?.let { tasa ->
+                        FilaDato("Tasa de cambio", "1 USD = Bs ${formatBs(tasa)}")
+                    }
+                    if (estado.ferias.isNotEmpty()) {
+                        FilaDatoBloque("Ferias", estado.ferias.joinToString(", "))
+                    }
+                }
             }
 
-            Spacer(Modifier.height(Espacio.s))
-            Button(
+            Spacer(Modifier.height(Espacio.m))
+            OutlinedButton(
                 onClick = vm::verificar,
                 enabled = !estado.verificando && !estado.reconstruyendo,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (estado.verificando) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -246,19 +266,20 @@ fun SettingsScreen(
                 }
                 Text(if (estado.verificando) "Verificando…" else "Verificar datos")
             }
-            Spacer(Modifier.height(Espacio.s))
-            OutlinedButton(
-                onClick = { confirmarReconstruccion = true },
+            Spacer(Modifier.height(Espacio.xs))
+            TextButton(
+                onClick = { confirmarDescarga = true },
                 enabled = !estado.verificando && !estado.reconstruyendo,
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 if (estado.reconstruyendo) {
                     CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(Espacio.s))
                 }
-                Text(if (estado.reconstruyendo) "Reconstruyendo…" else "Reconstruir enriquecimiento")
+                Text(if (estado.reconstruyendo) "Descargando…" else "Volver a descargar precios en dólares")
             }
             estado.mensaje?.let {
-                Spacer(Modifier.height(Espacio.s))
+                Spacer(Modifier.height(Espacio.xs))
                 Text(
                     it,
                     style = MaterialTheme.typography.bodyMedium,
@@ -266,76 +287,37 @@ fun SettingsScreen(
                 )
             }
 
-            Spacer(Modifier.height(Espacio.xl))
-            HorizontalDivider()
-            Seccion("Apariencia")
-
-            Text("Tema", style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(Espacio.xs))
-            Row(horizontalArrangement = Arrangement.spacedBy(Espacio.s)) {
-                ThemeMode.entries.forEach { modo ->
-                    FilterChip(
-                        selected = themeMode == modo,
-                        onClick = { mainVm.setTheme(modo) },
-                        label = {
-                            Text(
-                                when (modo) {
-                                    ThemeMode.SYSTEM -> "Sistema"
-                                    ThemeMode.LIGHT -> "Claro"
-                                    ThemeMode.DARK -> "Oscuro"
-                                },
-                            )
-                        },
-                    )
-                }
-            }
-
-
-
-            Spacer(Modifier.height(Espacio.xl))
-            HorizontalDivider()
-            Seccion("Fuente")
+            SeccionAjustes("Fuente")
             Text(
                 "Precios tomados de precios.cecosesola.coop y de la lista oficial de Cecosesola. " +
-                    "Los precios pueden variar por feria; verifica en la feria más cercana.",
+                    "Los precios pueden variar por feria.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(Espacio.xl))
+            Spacer(Modifier.height(Espacio.xxl))
         }
     }
 
-    if (confirmarReconstruccion) {
+    if (confirmarDescarga) {
         AlertDialog(
-            onDismissRequest = { confirmarReconstruccion = false },
-            title = { Text("¿Reconstruir precios en dólares?") },
+            onDismissRequest = { confirmarDescarga = false },
+            title = { Text("¿Volver a descargar precios en dólares?") },
             text = {
                 Text(
-                    "Se borrarán los precios en dólares y se volverán a descargar de la lista " +
-                        "oficial. Favoritos y carrito se conservan.",
+                    "Se borrarán los precios en dólares guardados. Favoritos y carrito se conservan.",
                 )
             },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmarReconstruccion = false
+                        confirmarDescarga = false
                         vm.reconstruir()
                     },
-                ) { Text("Reconstruir") }
+                ) { Text("Descargar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarReconstruccion = false }) { Text("Cancelar") }
+                TextButton(onClick = { confirmarDescarga = false }) { Text("Cancelar") }
             },
         )
     }
-}
-
-/** Encabezado de sección: peso tipográfico, sin MAYÚSCULAS ni color (§3.3/§3.5). */
-@Composable
-private fun Seccion(titulo: String) {
-    Text(
-        titulo,
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(vertical = Espacio.s + Espacio.xs),
-    )
 }

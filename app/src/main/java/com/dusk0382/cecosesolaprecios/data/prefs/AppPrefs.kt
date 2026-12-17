@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -20,6 +21,10 @@ import kotlinx.coroutines.flow.retryWhen
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class TextSizeMode(val scale: Float) { NORMAL(1f), LARGE(1.15f) }
+
+enum class CurrencyMode { BOTH, USD, BS }
+
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** Cuántas veces se reintenta una lectura fallida antes de rendirse. */
@@ -31,6 +36,9 @@ class AppPrefs @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val keyTheme = stringPreferencesKey("theme")
+    private val keyTextSize = stringPreferencesKey("text_size")
+    private val keyCurrency = stringPreferencesKey("currency")
+    private val keyShowDelta = booleanPreferencesKey("show_delta")
 
     /**
      * Lectura de preferencias que sobrevive a un error transitorio.
@@ -67,7 +75,28 @@ class AppPrefs @Inject constructor(
     val themeMode: Flow<ThemeMode> = lecturas()
         .map { prefs -> ThemeMode.entries.firstOrNull { it.name == prefs[keyTheme] } ?: ThemeMode.SYSTEM }
 
+    val textSizeMode: Flow<TextSizeMode> = lecturas()
+        .map { prefs -> TextSizeMode.entries.firstOrNull { it.name == prefs[keyTextSize] } ?: TextSizeMode.NORMAL }
+
+    val currencyMode: Flow<CurrencyMode> = lecturas()
+        .map { prefs -> CurrencyMode.entries.firstOrNull { it.name == prefs[keyCurrency] } ?: CurrencyMode.BOTH }
+
+    val showDelta: Flow<Boolean> = lecturas()
+        .map { prefs -> prefs[keyShowDelta] ?: true }
+
     suspend fun setTheme(mode: ThemeMode) {
         context.dataStore.edit { it[keyTheme] = mode.name }
+    }
+
+    suspend fun setTextSize(mode: TextSizeMode) {
+        context.dataStore.edit { it[keyTextSize] = mode.name }
+    }
+
+    suspend fun setCurrency(mode: CurrencyMode) {
+        context.dataStore.edit { it[keyCurrency] = mode.name }
+    }
+
+    suspend fun setShowDelta(show: Boolean) {
+        context.dataStore.edit { it[keyShowDelta] = show }
     }
 }

@@ -213,7 +213,7 @@ data class CartLine(
     val quantity: Int,
     val nombre: String,
     val precioBs: Double,
-    /** Precio solidario (USD). Null mientras la API oficial no haya enriquecido. */
+    /** Precio en dólares (USD). Null mientras la API oficial no haya enriquecido. */
     val precioCec: Double?,
 )
 
