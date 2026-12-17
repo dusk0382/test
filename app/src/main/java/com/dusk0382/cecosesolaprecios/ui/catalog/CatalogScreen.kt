@@ -74,6 +74,7 @@ import com.dusk0382.cecosesolaprecios.data.local.ClaseConteo
 import com.dusk0382.cecosesolaprecios.domain.Rubro
 import com.dusk0382.cecosesolaprecios.domain.etiquetaVisible
 import com.dusk0382.cecosesolaprecios.ui.common.RenglonProducto
+import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import kotlinx.coroutines.flow.StateFlow
 
@@ -312,13 +313,13 @@ fun CatalogScreen(
                             }
                         } else {
                             LazyVerticalGrid(
-                                columns = GridCells.Fixed(2),
+                                columns = GridCells.Adaptive(minSize = 150.dp),
                                 state = gridState,
                                 contentPadding = PaddingValues(
                                     start = Espacio.m,
                                     top = Espacio.m,
                                     end = Espacio.m,
-                                    bottom = Espacio.xl,
+                                    bottom = ReservaBarraFlotante,
                                 ),
                                 horizontalArrangement = Arrangement.spacedBy(Espacio.m),
                                 verticalArrangement = Arrangement.spacedBy(Espacio.m),
@@ -363,7 +364,10 @@ fun CatalogScreen(
 
         SnackbarHost(
             snackbar,
-            Modifier.align(Alignment.BottomCenter).padding(Espacio.l),
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = ReservaBarraFlotante)
+                .padding(horizontal = Espacio.l),
         )
     }
 

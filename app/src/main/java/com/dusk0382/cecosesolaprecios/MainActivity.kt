@@ -13,8 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -51,6 +49,7 @@ import com.dusk0382.cecosesolaprecios.ui.catalog.CatalogViewModel
 import com.dusk0382.cecosesolaprecios.ui.common.BarraNavegacionFlotante
 import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
 import com.dusk0382.cecosesolaprecios.ui.common.LocalShowDelta
+import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.detail.DetailScreen
 import com.dusk0382.cecosesolaprecios.ui.favorites.FavoritesScreen
 import com.dusk0382.cecosesolaprecios.ui.scanner.ScannerScreen
@@ -59,7 +58,6 @@ import com.dusk0382.cecosesolaprecios.ui.settings.DatosScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.PreciosSettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.settings.SettingsScreen
 import com.dusk0382.cecosesolaprecios.ui.theme.CecosesolaTheme
-import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -137,42 +135,20 @@ private fun AppNav(mainVm: MainViewModel) {
     // Destinos sin barra inferior: tareas de pantalla completa (DESIGN.md §7).
     val rutaActual = actual?.route
     val barraVisible = rutaActual in destinos.map { it.route }
+    val irA: (Dest) -> Unit = { d ->
+        navController.navigate(d.route) {
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            // AnimatedVisibility desmonta la barra al salir (ciclo de vida
-            // correcto); el slide sigue la convención de M3 para el bottom bar.
-            AnimatedVisibility(
-                visible = barraVisible,
-                // 150 ms, el mismo tiempo del fade del NavHost: la barra no
-                // sobrevive a la transición de pantalla ni llega tarde.
-                enter = fadeIn(tween(150)) + slideInVertically(animationSpec = tween(150)) { it },
-                exit = fadeOut(tween(150)) + slideOutVertically(animationSpec = tween(150)) { it },
-            ) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = Espacio.l, vertical = Espacio.s)
-                        .navigationBarsPadding(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BarraNavegacionFlotante(
-                        rutaActual = actual?.hierarchy?.firstOrNull { it.route in destinos.map { d -> d.route } }?.route,
-                        cartCount = cartCount,
-                        onNavigate = { d ->
-                            navController.navigate(d.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        onScan = {
-                            navController.navigate(Routes.ESCANER) { launchSingleTop = true }
-                        },
-                    )
-                }
-            }
+        snackbarHost = {
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = ReservaBarraFlotante),
+            )
         },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets)) {
@@ -198,10 +174,14 @@ private fun AppNav(mainVm: MainViewModel) {
                 composable(Dest.Favoritos.route) {
                     FavoritesScreen(
                         onOpenDetail = { id -> navController.navigate(Routes.detalle(id)) },
+                        onExplore = { irA(Dest.Catalogo) },
                     )
                 }
                 composable(Dest.Carrito.route) {
-                    CartScreen(vm = cartVm)
+                    CartScreen(
+                        vm = cartVm,
+                        onExplore = { irA(Dest.Catalogo) },
+                    )
                 }
                 composable(
                     Routes.DETALLE,
@@ -265,9 +245,28 @@ private fun AppNav(mainVm: MainViewModel) {
                                 )
                             }
                         },
+                        onBuscarManual = { irA(Dest.Catalogo) },
                         onBack = { navController.popBackStack() },
                     )
                 }
+            }
+
+            // Overlay real: la barra no reserva una franja opaca en el Scaffold;
+            // flota sobre el contenido y solo su píldora tapa lo que cruza debajo.
+            AnimatedVisibility(
+                visible = barraVisible,
+                enter = fadeIn(tween(150)) + slideInVertically(animationSpec = tween(150)) { it },
+                exit = fadeOut(tween(150)) + slideOutVertically(animationSpec = tween(150)) { it },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            ) {
+                BarraNavegacionFlotante(
+                    rutaActual = actual?.hierarchy?.firstOrNull { it.route in destinos.map { d -> d.route } }?.route,
+                    cartCount = cartCount,
+                    onNavigate = irA,
+                    onScan = {
+                        navController.navigate(Routes.ESCANER) { launchSingleTop = true }
+                    },
+                )
             }
         }
     }

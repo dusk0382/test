@@ -1,5 +1,8 @@
 package com.dusk0382.cecosesolaprecios.ui.common
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -62,7 +65,14 @@ fun RenglonProducto(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
     ) {
-        Column {
+        Column(
+            Modifier.animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow,
+                ),
+            ),
+        ) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -148,7 +158,7 @@ private fun IconoFavorito(
         Icon(
             if (activo) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
             contentDescription = if (activo) "Quitar de favoritos" else "Agregar a favoritos",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = TintaSobrePlato,
             modifier = Modifier.size(20.dp),
         )
     }

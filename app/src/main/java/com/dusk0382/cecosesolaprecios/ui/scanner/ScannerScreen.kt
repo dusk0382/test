@@ -8,12 +8,14 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Button
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +46,8 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -55,7 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -150,6 +154,7 @@ class ScannerViewModel @Inject constructor(
 fun ScannerScreen(
     onFound: (Long) -> Unit,
     onNotFound: (String) -> Unit,
+    onBuscarManual: () -> Unit,
     onBack: () -> Unit,
     vm: ScannerViewModel = hiltViewModel(),
 ) {
@@ -224,6 +229,9 @@ fun ScannerScreen(
     var linterna by remember { mutableStateOf(false) }
     var tieneLinterna by remember { mutableStateOf(false) }
 
+    val colorMarco = MaterialTheme.colorScheme.primary
+    val colorSombra = MaterialTheme.colorScheme.scrim
+
     Box(Modifier.fillMaxSize()) {
         if (permiso) {
             CameraAnalyzer(
@@ -238,8 +246,6 @@ fun ScannerScreen(
                     linterna = false
                 },
             )
-            // Retícula de encuadre: cuatro esquinas en L, dibujadas a mano para
-            // no meter un borde completo que compita con el código.
             if (estadoCamera is EstadoCamera.Lista) {
                 Canvas(
                     Modifier
@@ -247,52 +253,83 @@ fun ScannerScreen(
                         .fillMaxWidth(0.72f)
                         .aspectRatio(1.4f),
                 ) {
-                    val brazo = 24.dp.toPx()
-                    val grosor = 2.dp.toPx()
+                    val brazo = 28.dp.toPx()
+                    val grosor = 3.dp.toPx()
                     val ancho = size.width
                     val alto = size.height
 
-                    drawLine(Color.White, Offset(0f, 0f), Offset(brazo, 0f), grosor)
-                    drawLine(Color.White, Offset(0f, 0f), Offset(0f, brazo), grosor)
-                    drawLine(Color.White, Offset(ancho - brazo, 0f), Offset(ancho, 0f), grosor)
-                    drawLine(Color.White, Offset(ancho, 0f), Offset(ancho, brazo), grosor)
-                    drawLine(Color.White, Offset(0f, alto - brazo), Offset(0f, alto), grosor)
-                    drawLine(Color.White, Offset(0f, alto), Offset(brazo, alto), grosor)
-                    drawLine(Color.White, Offset(ancho - brazo, alto), Offset(ancho, alto), grosor)
-                    drawLine(Color.White, Offset(ancho, alto - brazo), Offset(ancho, alto), grosor)
+                    fun esquina(ax: Float, ay: Float, bx: Float, by: Float) {
+                        drawLine(
+                            colorSombra,
+                            Offset(ax, ay),
+                            Offset(bx, by),
+                            strokeWidth = grosor + 2.dp.toPx(),
+                            cap = StrokeCap.Round,
+                        )
+                        drawLine(
+                            colorMarco,
+                            Offset(ax, ay),
+                            Offset(bx, by),
+                            strokeWidth = grosor,
+                            cap = StrokeCap.Round,
+                        )
+                    }
+                    esquina(0f, 0f, brazo, 0f)
+                    esquina(0f, 0f, 0f, brazo)
+                    esquina(ancho - brazo, 0f, ancho, 0f)
+                    esquina(ancho, 0f, ancho, brazo)
+                    esquina(0f, alto - brazo, 0f, alto)
+                    esquina(0f, alto, brazo, alto)
+                    esquina(ancho - brazo, alto, ancho, alto)
+                    esquina(ancho, alto - brazo, ancho, alto)
                 }
             }
-            // Velo para que el texto y el botón de salir se lean sobre cualquier
-            // foto: el caso de uso de esta app es fotografiar productos en una
-            // góndola, y contra una caja blanca o una ventana el texto blanco
-            // desaparece. El botón de cerrar es justamente el que no puede
-            // volverse invisible.
-            Box(
+            val error = estadoCamera as? EstadoCamera.Error
+            Column(
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .padding(vertical = Espacio.l),
-                contentAlignment = Alignment.Center,
+                    .padding(horizontal = Espacio.l)
+                    .padding(bottom = Espacio.xxl),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    text = when {
-                        buscando -> "Buscando el producto…"
-                        estadoCamera is EstadoCamera.Error -> (estadoCamera as EstadoCamera.Error).mensaje
-                        else -> "Apunta al código de barras"
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = Espacio.l),
-                )
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shadowElevation = 4.dp,
+                ) {
+                    Text(
+                        text = when {
+                            buscando -> "Buscando el producto…"
+                            error != null -> error.mensaje
+                            else -> "Apunta al código de barras"
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(
+                            horizontal = Espacio.l,
+                            vertical = Espacio.m,
+                        ),
+                    )
+                }
+                if (error != null) {
+                    Spacer(Modifier.height(Espacio.s))
+                    OutlinedButton(
+                        onClick = onBuscarManual,
+                        shape = MaterialTheme.shapes.large,
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) {
+                        Text("Buscar por nombre")
+                    }
+                }
             }
             if (tieneLinterna) {
-                Box(
-                    Modifier
-                        .align(Alignment.TopStart)
-                        .padding(Espacio.s)
-                        .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.extraLarge),
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.align(Alignment.TopStart).padding(Espacio.s),
                 ) {
                     IconButton(onClick = {
                         linterna = !linterna
@@ -303,50 +340,91 @@ fun ScannerScreen(
                                 if (linterna) R.drawable.ic_flash_on else R.drawable.ic_flash_off,
                             ),
                             contentDescription = if (linterna) "Apagar linterna" else "Encender linterna",
-                            tint = Color.White,
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
             }
         } else {
             Column(
-                Modifier.fillMaxSize().padding(Espacio.xxl),
+                Modifier.fillMaxSize().padding(horizontal = Espacio.xxl),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(88.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_qr_scanner),
+                            contentDescription = null,
+                            modifier = Modifier.size(40.dp),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(Espacio.l))
                 Text(
-                    "Se necesita permiso de cámara para escanear.",
-                    style = MaterialTheme.typography.bodyLarge,
+                    "Activa la cámara",
+                    style = MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(Espacio.xs))
+                Text(
+                    "Necesitamos la cámara para leer códigos de barras.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(Espacio.l))
-                Button(onClick = {
-                    if (denegadoPermanente) {
-                        // El sistema no va a mostrar otro diálogo: al ajuste del SO.
-                        context.startActivity(
-                            Intent(
-                                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                Uri.fromParts("package", context.packageName, null),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    } else {
-                        lanzadorPermiso.launch(Manifest.permission.CAMERA)
-                    }
-                }) {
-                    Text(if (denegadoPermanente) "Abrir ajustes del sistema" else "Dar permiso")
+                Button(
+                    onClick = {
+                        if (denegadoPermanente) {
+                            // El sistema no va a mostrar otro diálogo: al ajuste del SO.
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.fromParts("package", context.packageName, null),
+                                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                        } else {
+                            lanzadorPermiso.launch(Manifest.permission.CAMERA)
+                        }
+                    },
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier
+                        .widthIn(max = 280.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 52.dp),
+                ) {
+                    Text(if (denegadoPermanente) "Abrir ajustes" else "Dar permiso")
+                }
+                Spacer(Modifier.height(Espacio.s))
+                OutlinedButton(
+                    onClick = onBuscarManual,
+                    shape = MaterialTheme.shapes.large,
+                    modifier = Modifier
+                        .widthIn(max = 280.dp)
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp),
+                ) {
+                    Text("Buscar por nombre")
                 }
             }
         }
         // La salida va fuera del if: con el permiso denegado o sin cámara la
         // pantalla igual necesita un cierre visible, no solo el back del sistema.
-        Box(
-            Modifier
-                .align(Alignment.TopEnd)
-                .padding(Espacio.s)
-                .background(Color.Black.copy(alpha = 0.55f), MaterialTheme.shapes.extraLarge),
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.inverseSurface,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shadowElevation = 4.dp,
+            modifier = Modifier.align(Alignment.TopEnd).padding(Espacio.s),
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.Filled.Close, "Cerrar", tint = Color.White)
+                Icon(Icons.Filled.Close, "Cerrar", modifier = Modifier.size(24.dp))
             }
         }
     }

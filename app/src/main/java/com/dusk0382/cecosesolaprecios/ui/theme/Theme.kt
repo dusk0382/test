@@ -15,8 +15,8 @@ import androidx.core.view.WindowCompat
 
 /**
  * Esquemas completos con pares de rol. El modo oscuro usa un neutro profundo
- * con pasos claros de contenedor, naranja vivo como primario y verde como
- * terciario para el escáner y las selecciones.
+ * con pasos claros de contenedor y naranja vivo como primario. El terciario es
+ * ámbar cálido para que toda la interfaz sea de la misma familia.
  */
 private val EsquemaClaro = lightColorScheme(
     primary = Color(Paleta.NaranjaMarca),

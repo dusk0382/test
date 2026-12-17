@@ -8,10 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -33,6 +35,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
@@ -55,11 +58,16 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.dusk0382.cecosesolaprecios.data.local.CartLine
-import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
-import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
 import com.dusk0382.cecosesolaprecios.data.prefs.CurrencyMode
+import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
+import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
+import com.dusk0382.cecosesolaprecios.ui.common.EstadoVacio
 import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
+import com.dusk0382.cecosesolaprecios.ui.common.PrecioApoyo
+import com.dusk0382.cecosesolaprecios.ui.common.PrecioSecundario
+import com.dusk0382.cecosesolaprecios.ui.common.PrecioTarjeta
 import com.dusk0382.cecosesolaprecios.ui.common.PriceText
+import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.common.Stepper
 import com.dusk0382.cecosesolaprecios.ui.common.formatBs
 import com.dusk0382.cecosesolaprecios.ui.common.importeVisibles
@@ -67,10 +75,7 @@ import com.dusk0382.cecosesolaprecios.ui.common.lineaPrecio
 import com.dusk0382.cecosesolaprecios.ui.common.preciosUnitarios
 import com.dusk0382.cecosesolaprecios.ui.common.totalesCarrito
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
-import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,7 +141,10 @@ class CartViewModel @Inject constructor(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CartScreen(vm: CartViewModel = hiltViewModel()) {
+fun CartScreen(
+    vm: CartViewModel = hiltViewModel(),
+    onExplore: () -> Unit = {},
+) {
     val lineas by vm.lineas.collectAsStateWithLifecycle()
     val cargado by vm.cargado.collectAsStateWithLifecycle()
     val modoMoneda = LocalCurrencyMode.current
@@ -176,24 +184,45 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(
+                snackbarHostState,
+                modifier = Modifier.padding(bottom = ReservaBarraFlotante),
+            )
+        },
     ) { insets ->
         Column(Modifier.fillMaxSize().padding(insets)) {
+            Text(
+                "Carrito",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(
+                    start = Espacio.m,
+                    end = Espacio.m,
+                    top = Espacio.m,
+                    bottom = Espacio.xs,
+                ),
+            )
             if (!cargado) {
                 // Room todavía no respondió: un hueco honesto, no un vacío falso.
                 Box(Modifier.fillMaxWidth().weight(1f))
             } else if (lineas.isEmpty()) {
-                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        "El carrito está vacío.\nAgrega productos desde la lista.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                EstadoVacio(
+                    icono = Icons.Outlined.ShoppingCart,
+                    titulo = "El carrito está vacío",
+                    texto = "Agrega productos desde Precios.",
+                    accion = "Ir a Precios",
+                    onClick = onExplore,
+                    modifier = Modifier.weight(1f),
+                )
             } else {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(Espacio.m),
+                    contentPadding = PaddingValues(
+                        start = Espacio.m,
+                        top = Espacio.xs,
+                        end = Espacio.m,
+                        bottom = Espacio.s,
+                    ),
                     verticalArrangement = Arrangement.spacedBy(Espacio.s),
                 ) {
                     items(lineas, key = { it.productId }) { linea ->
@@ -208,60 +237,83 @@ fun CartScreen(vm: CartViewModel = hiltViewModel()) {
                                 else vm.setQuantity(linea.productId, q)
                             },
                             onQuitar = { quitarConUndo(linea) },
+                            modifier = Modifier.animateItem(),
                         )
                     }
                 }
             }
 
             if (lineas.isNotEmpty() && totales != null) {
-                Spacer(Modifier.height(Espacio.s))
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.s),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = Espacio.m)
+                        .padding(bottom = ReservaBarraFlotante),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ) {
-                    Column {
-                        Text("Total", style = MaterialTheme.typography.titleMedium)
-                        if (totales.faltanUsd) {
-                            Text(
-                                "Faltan precios en dólares",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                    Column(Modifier.padding(Espacio.l)) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    "Total",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                if (totales.faltanUsd) {
+                                    Spacer(Modifier.height(Espacio.minimo))
+                                    Text(
+                                        "Faltan precios en dólares",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                PriceText(
+                                    valor = totales.principal.valor,
+                                    prefix = totales.principal.moneda,
+                                    style = PrecioDetalle,
+                                )
+                                totales.secundario?.let { secundario ->
+                                    PriceText(
+                                        valor = secundario.valor,
+                                        prefix = secundario.moneda,
+                                        style = PrecioApoyo,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
                         }
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        PriceText(
-                            valor = totales.principal.valor,
-                            prefix = totales.principal.moneda,
-                            style = PrecioDetalle,
-                        )
-                        totales.secundario?.let { secundario ->
-                            PriceText(
-                                valor = secundario.valor,
-                                prefix = secundario.moneda,
-                                style = PrecioApoyo,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Spacer(Modifier.height(Espacio.m))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(Espacio.s),
+                        ) {
+                            Button(
+                                onClick = { compartirCarrito(context, lineas, modoMoneda) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                shape = MaterialTheme.shapes.large,
+                            ) {
+                                Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(Espacio.s))
+                                Text("Compartir")
+                            }
+                            OutlinedButton(
+                                onClick = { confirmarVaciar = true },
+                                modifier = Modifier.heightIn(min = 48.dp),
+                                shape = MaterialTheme.shapes.large,
+                            ) {
+                                Icon(Icons.Filled.Delete, null, Modifier.size(18.dp))
+                                Spacer(Modifier.width(Espacio.s))
+                                Text("Vaciar")
+                            }
                         }
-                    }
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = Espacio.m, vertical = Espacio.s),
-                    horizontalArrangement = Arrangement.spacedBy(Espacio.s),
-                ) {
-                    Button(
-                        onClick = { compartirCarrito(context, lineas, modoMoneda) },
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Icon(Icons.Filled.Share, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Espacio.s))
-                        Text("Compartir")
-                    }
-                    OutlinedButton(onClick = { confirmarVaciar = true }) {
-                        Icon(Icons.Filled.Delete, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(Espacio.s))
-                        Text("Vaciar")
                     }
                 }
             }
@@ -289,6 +341,7 @@ private fun CartRow(
     modoMoneda: CurrencyMode,
     onQty: (Int) -> Unit,
     onQuitar: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // La fila se borra desde `onQuitar` en el gesto, no desde confirmValueChange:
     // borrar ahí compite con la animación de settle y el renglón desaparecía
@@ -321,17 +374,27 @@ private fun CartRow(
     }
     SwipeToDismissBox(
         state = dismissState,
+        modifier = modifier,
         backgroundContent = {
             Box(
                 Modifier.fillMaxSize().padding(horizontal = Espacio.l),
                 contentAlignment = Alignment.CenterEnd,
             ) {
-                Icon(Icons.Filled.Delete, "Quitar", tint = MaterialTheme.colorScheme.error)
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Filled.Delete, "Quitar", Modifier.size(22.dp))
+                    }
+                }
             }
         },
     ) {
         Card(
-            shape = MaterialTheme.shapes.medium,
+            shape = MaterialTheme.shapes.large,
             // Sin borde: la jerarquía la da el tono del contenedor (DESIGN.md §3.2).
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -342,7 +405,7 @@ private fun CartRow(
                 // Virgen" se cortaba en "Extra Vi…".
                 Text(
                     text = formatearNombreProducto(linea.nombre),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )

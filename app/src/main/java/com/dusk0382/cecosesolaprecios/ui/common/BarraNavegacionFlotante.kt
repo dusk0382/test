@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,10 +19,12 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,10 +36,12 @@ import com.dusk0382.cecosesolaprecios.R
 import com.dusk0382.cecosesolaprecios.nav.Dest
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
 
+/** Alto total de la barra flotante más un respiro; las listas lo dejan libre al final. */
+val ReservaBarraFlotante = 112.dp
+
 /**
- * Barra inferior flotante con cuatro destinos. Escáner va en el extremo con
- * contenedor terciario y un icono más grande para separarlo de la navegación
- * normal sin competir con el botón primario de las pantallas.
+ * Barra flotante real: la píldora ocupa solo su alto y el contenido sigue visible
+ * alrededor. Escáner sobresale del borde superior con el naranja de marca.
  */
 @Composable
 fun BarraNavegacionFlotante(
@@ -47,16 +52,19 @@ fun BarraNavegacionFlotante(
     modifier: Modifier = Modifier,
 ) {
     val destinos = listOf(Dest.Catalogo, Dest.Favoritos, Dest.Carrito)
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        shadowElevation = 6.dp,
+    Box(
+        modifier.fillMaxWidth().padding(horizontal = Espacio.l, vertical = Espacio.s),
+        contentAlignment = Alignment.BottomCenter,
     ) {
+        Surface(
+            Modifier.fillMaxWidth().height(72.dp),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            shadowElevation = 8.dp,
+        ) {}
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Espacio.s, vertical = Espacio.s),
-            horizontalArrangement = Arrangement.spacedBy(Espacio.xs),
+            Modifier.fillMaxWidth().height(88.dp).padding(horizontal = Espacio.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             destinos.forEach { destino ->
@@ -65,7 +73,7 @@ fun BarraNavegacionFlotante(
                     label = destino.label,
                     seleccionado = seleccionado,
                     onClick = { onNavigate(destino) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) {
                     if (destino == Dest.Carrito) {
                         BadgedBox(
@@ -99,7 +107,7 @@ fun BarraNavegacionFlotante(
                     }
                 }
             }
-            EscanerItem(onClick = onScan, modifier = Modifier.weight(1f))
+            EscanerItem(onClick = onScan, modifier = Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -125,25 +133,22 @@ private fun NavigationItem(
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
-            Modifier.height(36.dp).width(56.dp),
+            Modifier.height(36.dp).width(64.dp),
             contentAlignment = Alignment.Center,
         ) {
             if (seleccionado) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.height(32.dp).width(56.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.height(32.dp).width(64.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) { icon() }
                 }
             } else {
-                Box(contentAlignment = Alignment.Center) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.material3.LocalContentColor provides
-                            MaterialTheme.colorScheme.onSurfaceVariant,
-                    ) { icon() }
-                }
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
+                ) { icon() }
             }
         }
         Spacer(Modifier.height(Espacio.minimo))
@@ -169,28 +174,23 @@ private fun EscanerItem(
     Column(
         modifier
             .clip(MaterialTheme.shapes.large)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = Espacio.xs),
+            .clickable(role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+        verticalArrangement = Arrangement.Top,
     ) {
-        Box(
-            Modifier.height(36.dp).width(56.dp),
-            contentAlignment = Alignment.Center,
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            shadowElevation = 6.dp,
+            modifier = Modifier.size(60.dp),
         ) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.height(36.dp).width(48.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_qr_scanner),
-                        contentDescription = null,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_qr_scanner),
+                    contentDescription = null,
+                    modifier = Modifier.size(30.dp),
+                )
             }
         }
         Spacer(Modifier.height(Espacio.minimo))
@@ -198,7 +198,7 @@ private fun EscanerItem(
             "Escáner",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.tertiary,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )
     }

@@ -7,8 +7,8 @@ package com.dusk0382.cecosesolaprecios.ui.theme
  * la JVM sin arrastrar `androidx.compose.ui.graphics.Color`.
  *
  * El esquema parte del naranja de marca con tonos cálidos en claro y un neutro
- * profundo (no marrón barro) en oscuro. El terciario verde aporta contraste a
- * Escáner y estados seleccionados sin competir con el precio.
+ * profundo (no marrón barro) en oscuro. Terciario ámbar cálido: toda la paleta
+ * acompaña al naranja de marca y el escáner usa el primario vivo.
  */
 internal object Paleta {
 
@@ -41,15 +41,15 @@ internal object Paleta {
     const val ContornoVarianteClaro = 0xFFD8C2B9L
     const val Scrim = 0xFF000000L
 
-    // — secundario y terciario cálidos / verdes —
+    // — secundario y terciario cálidos —
     const val SecundarioClaro = 0xFF5D4037L
     const val SobreSecundarioClaro = 0xFFFFFFFFL
     const val SecundarioContenedorClaro = 0xFFFFDCCFL
     const val SobreSecundarioContenedorClaro = 0xFF3B0A00L
-    const val TerciarioClaro = 0xFF2F6B3FL
+    const val TerciarioClaro = 0xFF7A5200L
     const val SobreTerciarioClaro = 0xFFFFFFFFL
-    const val TerciarioContenedorClaro = 0xFFB4F0C2L
-    const val SobreTerciarioContenedorClaro = 0xFF00210CL
+    const val TerciarioContenedorClaro = 0xFFFFDEA6L
+    const val SobreTerciarioContenedorClaro = 0xFF281A00L
 
     // — superficies oscuras —
     const val FondoOscuro = 0xFF111214L
@@ -68,10 +68,10 @@ internal object Paleta {
     const val SobreSecundarioOscuro = 0xFF422A22L
     const val SecundarioContenedorOscuro = 0xFF4F3D35L
     const val SobreSecundarioContenedorOscuro = 0xFFFFDCCFL
-    const val TerciarioOscuro = 0xFF9BD8A8L
-    const val SobreTerciarioOscuro = 0xFF00391AL
-    const val TerciarioContenedorOscuro = 0xFF1C5230L
-    const val SobreTerciarioContenedorOscuro = 0xFFB8F2C1L
+    const val TerciarioOscuro = 0xFFFFD08AL
+    const val SobreTerciarioOscuro = 0xFF3D2A00L
+    const val TerciarioContenedorOscuro = 0xFF5E3F00L
+    const val SobreTerciarioContenedorOscuro = 0xFFFFDEA6L
 
     // — inversos —
     const val InversaSuperficieClara = 0xFF362F2BL
@@ -90,10 +90,10 @@ internal object Paleta {
     const val FijoSecondaryDim = 0xFFE7C0B2L
     const val SobreFijoSecondary = 0xFF3B0A00L
     const val SobreFijoSecondaryVariante = 0xFF5A3A2FL
-    const val FijoTertiary = 0xFFB4F0C2L
-    const val FijoTertiaryDim = 0xFF9BD8A8L
-    const val SobreFijoTertiary = 0xFF00210CL
-    const val SobreFijoTertiaryVariante = 0xFF1C5230L
+    const val FijoTertiary = 0xFFFFDEA6L
+    const val FijoTertiaryDim = 0xFFFFD08AL
+    const val SobreFijoTertiary = 0xFF281A00L
+    const val SobreFijoTertiaryVariante = 0xFF5E3F00L
 
     // — semántica de variación de precio (misma moneda de un lado a otro) —
     const val SubeClaro = 0xFFBA1A1AL
