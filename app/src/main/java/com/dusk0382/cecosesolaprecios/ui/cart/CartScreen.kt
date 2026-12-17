@@ -63,9 +63,6 @@ import com.dusk0382.cecosesolaprecios.data.repository.ProductRepository
 import com.dusk0382.cecosesolaprecios.domain.formatearNombreProducto
 import com.dusk0382.cecosesolaprecios.ui.common.EstadoVacio
 import com.dusk0382.cecosesolaprecios.ui.common.LocalCurrencyMode
-import com.dusk0382.cecosesolaprecios.ui.common.PrecioApoyo
-import com.dusk0382.cecosesolaprecios.ui.common.PrecioSecundario
-import com.dusk0382.cecosesolaprecios.ui.common.PrecioTarjeta
 import com.dusk0382.cecosesolaprecios.ui.common.PriceText
 import com.dusk0382.cecosesolaprecios.ui.common.ReservaBarraFlotante
 import com.dusk0382.cecosesolaprecios.ui.common.Stepper
@@ -75,7 +72,10 @@ import com.dusk0382.cecosesolaprecios.ui.common.lineaPrecio
 import com.dusk0382.cecosesolaprecios.ui.common.preciosUnitarios
 import com.dusk0382.cecosesolaprecios.ui.common.totalesCarrito
 import com.dusk0382.cecosesolaprecios.ui.theme.Espacio
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioApoyo
 import com.dusk0382.cecosesolaprecios.ui.theme.PrecioDetalle
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioSecundario
+import com.dusk0382.cecosesolaprecios.ui.theme.PrecioTarjeta
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
