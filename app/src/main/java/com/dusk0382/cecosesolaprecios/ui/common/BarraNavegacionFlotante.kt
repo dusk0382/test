@@ -131,8 +131,8 @@ private fun NavigationItem(
             if (seleccionado) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.height(32.dp).width(56.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) { icon() }

@@ -52,21 +52,21 @@ internal object Paleta {
     const val SobreTerciarioContenedorClaro = 0xFF00210CL
 
     // — superficies oscuras —
-    const val FondoOscuro = 0xFF120F0EL
-    const val SuperficieOscura = 0xFF120F0EL
-    const val SuperficieBajaOscura = 0xFF0D0B0AL
-    const val SuperficieAltaOscura = 0xFF1F1A18L
-    const val SuperficieMediaOscura = 0xFF2A2320L
-    const val SuperficieMaximaOscura = 0xFF362D29L
-    const val SobreSuperficieOscuro = 0xFFF5EBE5L
-    const val SobreSuperficieVarianteOscuro = 0xFFD1BFB7L
-    const val SuperficieVarianteOscura = 0xFF4B3D37L
-    const val ContornoOscuro = 0xFF9D8B83L
-    const val ContornoVarianteOscuro = 0xFF4B3D37L
+    const val FondoOscuro = 0xFF111214L
+    const val SuperficieOscura = 0xFF111214L
+    const val SuperficieBajaOscura = 0xFF0B0C0DL
+    const val SuperficieAltaOscura = 0xFF1B1D20L
+    const val SuperficieMediaOscura = 0xFF26292DL
+    const val SuperficieMaximaOscura = 0xFF32363BL
+    const val SobreSuperficieOscuro = 0xFFF3EFEAL
+    const val SobreSuperficieVarianteOscuro = 0xFFCEC6C0L
+    const val SuperficieVarianteOscura = 0xFF4A4B50L
+    const val ContornoOscuro = 0xFF9A9692L
+    const val ContornoVarianteOscuro = 0xFF4A4B50L
 
     const val SecundarioOscuro = 0xFFE7C0B2L
     const val SobreSecundarioOscuro = 0xFF422A22L
-    const val SecundarioContenedorOscuro = 0xFF5A3A2FL
+    const val SecundarioContenedorOscuro = 0xFF4F3D35L
     const val SobreSecundarioContenedorOscuro = 0xFFFFDCCFL
     const val TerciarioOscuro = 0xFF9BD8A8L
     const val SobreTerciarioOscuro = 0xFF00391AL
